@@ -94,8 +94,8 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. 6 Direct Local PDF Files (pdfs/bai1.pdf .. pdfs/bai6.pdf) + Fullscreen Modal
-        (100% tệp PDF lưu trực tiếp trên website, không qua link bên thứ 3)
+     2. 6 Direct Local PDF Files (pdfs/bai1.pdf .. pdfs/bai6.pdf)
+        + Crisp Built-in Page-by-Page PDF Reader (103 real pages, never blank)
      ------------------------------------------------------------------------ */
   const pdfFiles = {
     1: {
@@ -103,46 +103,57 @@
       title: 'Thao tác cơ bản với tệp tin và thư mục',
       filename: 'Bài 1- Bài Tập 1 của mục 1.4 Thao tác cơ bản với tệp tin và thư mục.pdf',
       downloadName: 'Bai_1_Muc_1.4_Tran_Hoang_Viet.pdf',
-      localPath: 'pdfs/bai1.pdf'
+      localPath: 'pdfs/bai1.pdf',
+      pagesDir: 'pdfs/pages/bai1',
+      pageCount: 10
     },
     2: {
       code: 'Bài 2 – Bài tập 2 của mục 2.4',
       title: 'Tìm kiếm và đánh giá thông tin học thuật',
       filename: 'Bài 2- Bài Tập 2 của mục 2.4 Tìm kiếm và đánh giá thông tin học thuật.pdf',
       downloadName: 'Bai_2_Muc_2.4_Tran_Hoang_Viet.pdf',
-      localPath: 'pdfs/bai2.pdf'
+      localPath: 'pdfs/bai2.pdf',
+      pagesDir: 'pdfs/pages/bai2',
+      pageCount: 4
     },
     3: {
       code: 'Bài 3 – Bài tập 2 của mục 3.4',
       title: 'Viết Prompt hiệu quả cho các tác vụ học tập',
       filename: 'Bài 3- Bài Tập 2 của mục 3.4 Viết Prompt hiệu quả cho các tác vụ học tập.pdf',
       downloadName: 'Bai_3_Muc_3.4_Tran_Hoang_Viet.pdf',
-      localPath: 'pdfs/bai3.pdf'
+      localPath: 'pdfs/bai3.pdf',
+      pagesDir: 'pdfs/pages/bai3',
+      pageCount: 46
     },
     4: {
       code: 'Bài 4 – Bài tập 3 của mục 4.4',
       title: 'Sử dụng công cụ hợp tác trực tuyến cho dự án nhóm',
       filename: 'Bài 4- Bài Tập 3 của mục 4.4 Sử dụng công cụ hợp tác trực tuyến cho dự án nhóm.pdf',
       downloadName: 'Bai_4_Muc_4.4_Tran_Hoang_Viet.pdf',
-      localPath: 'pdfs/bai4.pdf'
+      localPath: 'pdfs/bai4.pdf',
+      pagesDir: 'pdfs/pages/bai4',
+      pageCount: 13
     },
     5: {
       code: 'Bài 5 – Bài tập 2 của mục 5.4',
       title: 'Sử dụng AI tạo sinh để hỗ trợ sáng tạo nội dung',
       filename: 'Bài 5- Bài tập 2 của mục 5.4 Sử dụng AI tạo sinh để hỗ trợ sáng tạo nội dung.pdf',
       downloadName: 'Bai_5_Muc_5.4_Tran_Hoang_Viet.pdf',
-      localPath: 'pdfs/bai5.pdf'
+      localPath: 'pdfs/bai5.pdf',
+      pagesDir: 'pdfs/pages/bai5',
+      pageCount: 20
     },
     6: {
       code: 'Bài 6 – Bài tập 4 của mục 6.4',
       title: 'Sử dụng AI có trách nhiệm trong học tập và nghiên cứu',
       filename: 'Bài 6- Bài tập 4 của mục 6.4 Sử dụng AI có trách nhiệm trong học tập và nghiên cứu.pdf',
       downloadName: 'Bai_6_Muc_6.4_Tran_Hoang_Viet.pdf',
-      localPath: 'pdfs/bai6.pdf'
+      localPath: 'pdfs/bai6.pdf',
+      pagesDir: 'pdfs/pages/bai6',
+      pageCount: 10
     }
   };
 
-  // Optional Fullscreen PDF Modal ("Phóng to")
   const pdfModalOverlay = document.getElementById('pdf-modal-overlay');
   const pdfModal = document.getElementById('pdf-modal');
   const pdfModalKicker = document.getElementById('pdf-modal-kicker');
@@ -150,17 +161,91 @@
   const pdfDownloadLink = document.getElementById('pdf-modal-download');
   const pdfOpenLink = document.getElementById('pdf-modal-open');
   const pdfCloseBtn = document.getElementById('pdf-modal-close');
+  const pdfPagesScroll = document.getElementById('pdf-pages-scroll');
+  const pdfPagesList = document.getElementById('pdf-pages-list');
   const pdfLiveIframe = document.getElementById('pdf-live-iframe');
   const pdfFooterName = document.getElementById('pdf-viewer-filename');
   const pdfFooterFallback = document.getElementById('pdf-viewer-fallback-link');
+  const pdfZoomGroup = document.getElementById('pdf-zoom-group');
+  const pdfZoomOut = document.getElementById('pdf-zoom-out');
+  const pdfZoomIn = document.getElementById('pdf-zoom-in');
+  const pdfZoomVal = document.getElementById('pdf-zoom-val');
+  const pdfModeBtns = document.querySelectorAll('[data-pdf-mode]');
+
+  let activePdfNum = null;
+  let activeMode = 'pages';
+  let zoomLevel = 1;
+
+  function applyZoom() {
+    if (pdfPagesList) pdfPagesList.style.setProperty('--pdf-zoom', String(zoomLevel));
+    if (pdfZoomVal) pdfZoomVal.textContent = `${Math.round(zoomLevel * 100)}%`;
+  }
+
+  function renderPdfPages(num, item) {
+    if (!pdfPagesList) return;
+    pdfPagesList.innerHTML = '';
+    const embedded = window.__EMBEDDED_PDF_PAGES__ && window.__EMBEDDED_PDF_PAGES__[num];
+    const total = embedded ? embedded.length : item.pageCount;
+
+    for (let p = 1; p <= total; p++) {
+      const sheet = document.createElement('div');
+      sheet.className = 'pdf-page-sheet';
+
+      const img = document.createElement('img');
+      img.className = 'pdf-page-img';
+      img.alt = `${item.code} — Trang ${p}/${total}`;
+      img.loading = p <= 2 ? 'eager' : 'lazy';
+      img.decoding = 'async';
+      img.src = embedded
+        ? `data:image/webp;base64,${embedded[p - 1]}`
+        : `${item.pagesDir}/p-${String(p).padStart(2, '0')}.webp`;
+
+      const badge = document.createElement('span');
+      badge.className = 'pdf-page-badge';
+      badge.textContent = `Trang ${p} / ${total}`;
+
+      sheet.appendChild(img);
+      sheet.appendChild(badge);
+      pdfPagesList.appendChild(sheet);
+    }
+    if (pdfPagesScroll) pdfPagesScroll.scrollTop = 0;
+  }
+
+  function setPdfMode(mode) {
+    activeMode = mode;
+    pdfModeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.pdfMode === mode));
+    const item = activePdfNum ? pdfFiles[activePdfNum] : null;
+
+    if (mode === 'native') {
+      if (pdfPagesScroll) pdfPagesScroll.classList.add('is-hidden');
+      if (pdfZoomGroup) pdfZoomGroup.style.display = 'none';
+      if (pdfLiveIframe) {
+        pdfLiveIframe.classList.remove('is-hidden');
+        if (item) {
+          pdfLiveIframe.setAttribute('title', item.filename);
+          pdfLiveIframe.setAttribute('src', `${item.localPath}#view=FitH`);
+        }
+      }
+    } else {
+      if (pdfLiveIframe) {
+        pdfLiveIframe.classList.add('is-hidden');
+        pdfLiveIframe.setAttribute('src', 'about:blank');
+      }
+      if (pdfPagesScroll) pdfPagesScroll.classList.remove('is-hidden');
+      if (pdfZoomGroup) pdfZoomGroup.style.display = 'inline-flex';
+    }
+  }
 
   function openPdfModal(num) {
     const item = pdfFiles[num];
     if (!item || !pdfModalOverlay) return;
+    activePdfNum = num;
+    zoomLevel = 1;
+    applyZoom();
 
-    if (pdfModalKicker) pdfModalKicker.textContent = item.code;
+    if (pdfModalKicker) pdfModalKicker.textContent = `${item.code} · ${item.pageCount} trang`;
     if (pdfModalTitle) pdfModalTitle.textContent = item.title;
-    if (pdfFooterName) pdfFooterName.textContent = item.filename;
+    if (pdfFooterName) pdfFooterName.textContent = `${item.filename} (${item.pageCount} trang)`;
 
     if (pdfDownloadLink) {
       pdfDownloadLink.setAttribute('href', item.localPath);
@@ -168,10 +253,9 @@
     }
     if (pdfOpenLink) pdfOpenLink.setAttribute('href', item.localPath);
     if (pdfFooterFallback) pdfFooterFallback.setAttribute('href', item.localPath);
-    if (pdfLiveIframe) {
-      pdfLiveIframe.setAttribute('title', item.filename);
-      pdfLiveIframe.setAttribute('src', `${item.localPath}#view=FitH`);
-    }
+
+    renderPdfPages(num, item);
+    setPdfMode('pages');
 
     pdfModalOverlay.classList.add('is-open');
     pdfModalOverlay.setAttribute('aria-hidden', 'false');
@@ -184,6 +268,23 @@
     pdfModalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     if (pdfLiveIframe) pdfLiveIframe.setAttribute('src', 'about:blank');
+  }
+
+  pdfModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setPdfMode(btn.dataset.pdfMode));
+  });
+
+  if (pdfZoomOut) {
+    pdfZoomOut.addEventListener('click', () => {
+      zoomLevel = Math.max(0.65, Number((zoomLevel - 0.15).toFixed(2)));
+      applyZoom();
+    });
+  }
+  if (pdfZoomIn) {
+    pdfZoomIn.addEventListener('click', () => {
+      zoomLevel = Math.min(1.6, Number((zoomLevel + 0.15).toFixed(2)));
+      applyZoom();
+    });
   }
 
   document.querySelectorAll('[data-open-pdf]').forEach((trigger) => {

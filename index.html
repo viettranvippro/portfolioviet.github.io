@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Kỹ thuật số — Trần Hoàng Việt | Khoa Triết học và Quản lý — VNU-USSH (VNU_QHX16)</title>
+  <meta name="description" content="Portfolio Kỹ thuật số học phần Nhập môn Công nghệ số và Ứng dụng Trí tuệ nhân tạo của Trần Hoàng Việt, sinh viên ngành Triết học, Khoa Triết học và Quản lý, Trường Đại học Khoa học Xã hội và Nhân văn — ĐHQGHN, mã lớp VNU_QHX16." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..800;1,14..32,400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- =====================================================================
+       HEADER & MAIN NAVIGATION
+       ===================================================================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#gioi-thieu" class="brand" data-view-target="gioi-thieu" aria-label="Trang chủ Portfolio Trần Hoàng Việt">
+        <div class="brand-monogram" aria-hidden="true">HV</div>
+        <div class="brand-text">
+          <span class="brand-name">Trần Hoàng Việt</span>
+          <span class="brand-sub">Khoa Triết học và Quản lý · VNU-USSH · VNU_QHX16</span>
+        </div>
+      </a>
+
+      <nav id="main-nav" class="main-nav" aria-label="Điều hướng chính Portfolio">
+        <button type="button" class="nav-btn is-active" data-view-target="gioi-thieu">
+          <span class="nav-num">01</span> Giới thiệu
+        </button>
+        <button type="button" class="nav-btn" data-view-target="du-an">
+          <span class="nav-num">02</span> Dự án (6 Bài tập)
+        </button>
+        <button type="button" class="nav-btn" data-view-target="tong-ket">
+          <span class="nav-num">03</span> Tổng kết
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="btn-toggle-all" class="btn btn-outline btn-sm" aria-pressed="false" title="Hiển thị cả 3 trang liên tiếp">
+          Xem toàn bộ
+        </button>
+        <button type="button" id="btn-export-pdf" class="btn btn-primary btn-sm" title="In hoặc lưu toàn bộ Portfolio thành file PDF">
+          <span aria-hidden="true">⎙</span> <span class="btn-text-hide">Xuất PDF</span>
+        </button>
+        <button type="button" id="mobile-menu-toggle" class="mobile-menu-toggle" aria-label="Mở menu điều hướng" aria-expanded="false">
+          ☰
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================================================================
+         TRANG 1: GIỚI THIỆU (HOME / ABOUT)
+         =================================================================== -->
+    <section id="view-gioi-thieu" class="page-view is-visible" aria-labelledby="hero-heading">
+      <div class="container">
+        <!-- Khung lớn Hồ sơ Sinh viên: Avatar tên viết + Khoa + Trường + Mã lớp -->
+        <div class="student-identity-banner" aria-label="Thông tin sinh viên Trần Hoàng Việt">
+          <div class="identity-avatar" role="img" aria-label="Avatar HV — Trần Hoàng Việt">
+            <span class="avatar-monogram">HV</span>
+          </div>
+
+          <div class="identity-body">
+            <div class="identity-top-row">
+              <div>
+                <span class="eyebrow" style="margin-bottom: 4px;">Hồ sơ Sinh viên · Portfolio Kỹ thuật số</span>
+                <div class="identity-student-name">Trần Hoàng Việt</div>
+              </div>
+              <div class="identity-class-badge">
+                <span>Mã lớp</span> VNU_QHX16
+              </div>
+            </div>
+
+            <div class="identity-details-grid">
+              <div class="identity-field">
+                <span class="identity-field-label">Khoa đào tạo</span>
+                <div class="identity-field-value">Khoa Triết học và Quản lý</div>
+                <span class="identity-field-note">Chuyên ngành: Triết học (Philosophy)</span>
+              </div>
+
+              <div class="identity-field">
+                <span class="identity-field-label">Trường đại học</span>
+                <div class="identity-field-value">Trường Đại học Khoa học Xã hội và Nhân văn — ĐHQGHN</div>
+                <span class="identity-field-note">VNU University of Social Sciences and Humanities (VNU-USSH)</span>
+              </div>
+
+              <div class="identity-field">
+                <span class="identity-field-label">Học phần</span>
+                <div class="identity-field-value">Nhập môn Công nghệ số và Ứng dụng Trí tuệ nhân tạo</div>
+                <span class="identity-field-note">Portfolio Kỹ thuật số (6 Bài tập PDF)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-grid">
+          <div class="hero-content">
+            <span class="eyebrow">Portfolio Kỹ thuật số · Nhập môn Công nghệ số &amp; Ứng dụng AI</span>
+            <h1 id="hero-heading">Khi tư duy Triết học đối thoại cùng Công nghệ số &amp; Trí tuệ nhân tạo</h1>
+            <p class="lead">
+              Xin chào! Tôi là <strong>Trần Hoàng Việt</strong>, sinh viên ngành <strong>Triết học</strong> trực thuộc
+              <strong>Khoa Triết học và Quản lý</strong>, <strong>Trường Đại học Khoa học Xã hội và Nhân văn — Đại học Quốc gia Hà Nội (VNU-USSH)</strong>.
+              Portfolio này tổng hợp hành trình học tập, tư duy phương pháp luận và 6 sản phẩm thực hành số của tôi trong học phần
+              <em>Nhập môn Công nghệ số và Ứng dụng Trí tuệ nhân tạo</em>.
+            </p>
+
+            <div class="hero-actions" style="margin-top: 24px;">
+              <button type="button" class="btn btn-primary" data-view-target="du-an">
+                Khám phá 6 Bài tập Dự án →
+              </button>
+              <button type="button" class="btn btn-outline" data-view-target="tong-ket">
+                Đọc Trang Tổng kết &amp; Phản tư
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quote-callout">
+          <blockquote>
+            “Công nghệ số trao cho chúng ta năng lực xử lý tri thức với tốc độ chưa từng có, nhưng chính tư duy triết học mới quyết định hướng đi, ý nghĩa và giới hạn đạo đức của công nghệ ấy.”
+          </blockquote>
+          <cite>— Tuyên ngôn học tập cá nhân, Trần Hoàng Việt (Khoa Triết học và Quản lý, ĐH KHXH&amp;NV — ĐHQGHN)</cite>
+        </div>
+
+        <!-- 3 trụ cột yêu cầu Trang Giới thiệu -->
+        <div class="grid-3">
+          <article class="card">
+            <span class="card-kicker">01 · Hồ sơ cá nhân</span>
+            <h3>Về bản thân &amp; Sở thích</h3>
+            <p>
+              Là sinh viên ngành <strong>Triết học</strong> thuộc <strong>Khoa Triết học và Quản lý</strong>, Trường Đại học Khoa học Xã hội và Nhân văn — ĐHQGHN (mã lớp <strong>VNU_QHX16</strong>), tôi có niềm hứng thú sâu sắc với <strong>Triết học Phương Tây</strong> — đặc biệt là phương pháp đối thoại phản biện của <strong>Socrates</strong> và triết học phê phán, đạo đức học nghĩa vụ của <strong>Immanuel Kant</strong>.
+            </p>
+            <ul class="hobby-list" aria-label="Sở thích cá nhân">
+              <li class="hobby-tag">Triết học Phương Tây</li>
+              <li class="hobby-tag">Tư tưởng Socrates &amp; Kant</li>
+              <li class="hobby-tag">Đọc triết học kinh điển</li>
+              <li class="hobby-tag">Tranh biện học thuật</li>
+              <li class="hobby-tag">Viết tiểu luận phản biện</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker">02 · Định hướng học thuật</span>
+            <h3>Mục tiêu học tập &amp; Phát triển</h3>
+            <ul class="clean-list">
+              <li><strong>Ngắn hạn:</strong> Làm chủ 6 năng lực cốt lõi về quản trị dữ liệu, khai thác học liệu chuẩn xác, kỹ thuật Prompt Engineering và liêm chính học thuật với AI.</li>
+              <li><strong>Trung hạn:</strong> Ứng dụng công cụ số để hệ thống hóa tư liệu nghiên cứu khoa học sinh viên (NCKH) và khóa luận tốt nghiệp về <em>Đạo đức học AI</em>.</li>
+              <li><strong>Dài hạn:</strong> Phát triển theo hướng nghiên cứu liên ngành Triết học — Công nghệ và tư vấn khung đạo đức dữ liệu nhân bản.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker">03 · Sứ mệnh sản phẩm</span>
+            <h3>Mục tiêu của Portfolio này</h3>
+            <ul class="clean-list">
+              <li><strong>Hệ thống hóa năng lực số:</strong> Tập hợp liền mạch 6 bài tập PDF từ Bài 1 đến Bài 6 theo tư duy dự án thực tiễn.</li>
+              <li><strong>Kho lưu trữ mở &amp; tiện lợi:</strong> Cho phép mở xem trực tiếp từng tệp PDF (lưu trữ nội bộ ngay trên web) và tải xuống dễ dàng để phục vụ đánh giá học phần.</li>
+              <li><strong>Hồ sơ năng lực tương lai:</strong> Là nền tảng giới thiệu tư duy học thuật kết hợp năng lực công nghệ của sinh viên KHXH&amp;NV thời đại số.</li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Bản đồ liên kết nhanh đến 6 Bài tập thành phần -->
+        <div class="section-block">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Cấu trúc dự án thành phần</span>
+              <h2>Lộ trình 6 Nhiệm vụ Năng lực số</h2>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-view-target="du-an">
+              Mở toàn bộ Trang Dự án →
+            </button>
+          </div>
+
+          <div class="roadmap-grid">
+            <button type="button" class="roadmap-item" data-open-pdf="1">
+              <div>
+                <div class="roadmap-top">
+                  <span class="roadmap-num">BÀI 01</span>
+                  <span class="roadmap-chapter">Bài tập 1 · Mục 1.4</span>
+                </div>
+                <h3 class="roadmap-title">Thao tác cơ bản với tệp tin và thư mục</h3>
+                <p class="roadmap-desc">Quản trị tệp tin, cấu trúc thư mục và quy tắc đặt tên tệp khoa học.</p>
+              </div>
+              <span class="roadmap-link">Mở file PDF →</span>
+            </button>
+
+            <button type="button" class="roadmap-item" data-open-pdf="2">
+              <div>
+                <div class="roadmap-top">
+                  <span class="roadmap-num">BÀI 02</span>
+                  <span class="roadmap-chapter">Bài tập 2 · Mục 2.4</span>
+                </div>
+                <h3 class="roadmap-title">Tìm kiếm và đánh giá thông tin học thuật</h3>
+                <p class="roadmap-desc">Ứng dụng toán tử tìm kiếm nâng cao và đánh giá độ tin cậy nguồn tin.</p>
+              </div>
+              <span class="roadmap-link">Mở file PDF →</span>
+            </button>
+
+            <button type="button" class="roadmap-item" data-open-pdf="3">
+              <div>
+                <div class="roadmap-top">
+                  <span class="roadmap-num">BÀI 03</span>
+                  <span class="roadmap-chapter">Bài tập 2 · Mục 3.4</span>
+                </div>
+                <h3 class="roadmap-title">Viết Prompt hiệu quả cho các tác vụ học tập</h3>
+                <p class="roadmap-desc">So sánh Prompt ban đầu, Prompt cải tiến và phân tích kết quả đầu ra AI.</p>
+              </div>
+              <span class="roadmap-link">Mở file PDF →</span>
+            </button>
+
+            <button type="button" class="roadmap-item" data-open-pdf="4">
+              <div>
+                <div class="roadmap-top">
+                  <span class="roadmap-num">BÀI 04</span>
+                  <span class="roadmap-chapter">Bài tập 3 · Mục 4.4</span>
+                </div>
+                <h3 class="roadmap-title">Sử dụng công cụ hợp tác trực tuyến cho dự án nhóm</h3>
+                <p class="roadmap-desc">Tổ chức, phân công và phối hợp dự án nhóm trong môi trường số.</p>
+              </div>
+              <span class="roadmap-link">Mở file PDF →</span>
+            </button>
+
+            <button type="button" class="roadmap-item" data-open-pdf="5">
+              <div>
+                <div class="roadmap-top">
+                  <span class="roadmap-num">BÀI 05</span>
+                  <span class="roadmap-chapter">Bài tập 2 · Mục 5.4</span>
+                </div>
+                <h3 class="roadmap-title">Sử dụng AI tạo sinh để hỗ trợ sáng tạo nội dung</h3>
+                <p class="roadmap-desc">Quy trình sản xuất và sản phẩm nội dung số hoàn thiện với AI tạo sinh.</p>
+              </div>
+              <span class="roadmap-link">Mở file PDF →</span>
+            </button>
+
+            <button type="button" class="roadmap-item" data-open-pdf="6">
+              <div>
+                <div class="roadmap-top">
+                  <span class="roadmap-num">BÀI 06</span>
+                  <span class="roadmap-chapter">Bài tập 4 · Mục 6.4</span>
+                </div>
+                <h3 class="roadmap-title">Sử dụng AI có trách nhiệm trong học tập và nghiên cứu</h3>
+                <p class="roadmap-desc">Bộ nguyên tắc cá nhân, tư duy phản biện đạo đức AI và liêm chính học thuật.</p>
+              </div>
+              <span class="roadmap-link">Mở file PDF →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TRANG 2: DỰ ÁN (6 THẺ BÀI TẬP PDF — TỆP PDF NỘI BỘ)
+         =================================================================== -->
+    <section id="view-du-an" class="page-view page-break" aria-labelledby="projects-heading">
+      <div class="container">
+        <div class="pdf-hub-header">
+          <div>
+            <span class="eyebrow">Trang Dự án · 6 Bài tập Thành phần (Tệp PDF Nội Bộ)</span>
+            <h1 id="projects-heading" class="pdf-hub-title" style="font-size: clamp(1.65rem, 3vw, 2.25rem);">Nội dung thực hành 6 bài tập</h1>
+            <p style="margin-bottom: 0;">Chọn từng bài tập bên dưới để mở xem trực tiếp tệp PDF bài làm (lưu trực tiếp trong thư mục <code>pdfs/</code>, không qua link bên thứ 3) hoặc tải file PDF về máy.</p>
+          </div>
+          <span class="pdf-status-pill no-print">6 Tệp PDF Nội Bộ · 6.7 MB</span>
+        </div>
+
+        <!-- Lưới 6 Thẻ Bài tập PDF (3 cột × 2 hàng) -->
+        <div class="pdf-grid" role="list" aria-label="Danh sách 6 bài tập PDF">
+          <div class="pdf-card" role="listitem" data-open-pdf="1" tabindex="0">
+            <div class="pdf-card-head">
+              <span class="pdf-card-num">BÀI 01</span>
+              <span class="pdf-status-pill">10 trang · 500 KB</span>
+            </div>
+            <h3 class="pdf-card-code">Bài 1 – Bài tập 1 của mục 1.4</h3>
+            <p class="pdf-card-topic">Thao tác cơ bản với tệp tin và thư mục</p>
+            <div class="pdf-card-filename">Bài 1- Bài Tập 1 của mục 1.4 Thao tác cơ bản với tệp tin và thư mục.pdf</div>
+            <div class="pdf-print-url">Tệp PDF đính kèm: pdfs/bai1.pdf</div>
+            <div class="pdf-card-footer">
+              <button type="button" class="pdf-btn-view">Xem PDF →</button>
+              <a class="pdf-btn-dl-mini" href="pdfs/bai1.pdf" download="Bai_1_Muc_1.4_Tran_Hoang_Viet.pdf" title="Tải file PDF Bài 1">Tải PDF ↓</a>
+            </div>
+          </div>
+
+          <div class="pdf-card" role="listitem" data-open-pdf="2" tabindex="0">
+            <div class="pdf-card-head">
+              <span class="pdf-card-num">BÀI 02</span>
+              <span class="pdf-status-pill">4 trang · 157 KB</span>
+            </div>
+            <h3 class="pdf-card-code">Bài 2 – Bài tập 2 của mục 2.4</h3>
+            <p class="pdf-card-topic">Tìm kiếm và đánh giá thông tin học thuật</p>
+            <div class="pdf-card-filename">Bài 2- Bài Tập 2 của mục 2.4 Tìm kiếm và đánh giá thông tin học thuật.pdf</div>
+            <div class="pdf-print-url">Tệp PDF đính kèm: pdfs/bai2.pdf</div>
+            <div class="pdf-card-footer">
+              <button type="button" class="pdf-btn-view">Xem PDF →</button>
+              <a class="pdf-btn-dl-mini" href="pdfs/bai2.pdf" download="Bai_2_Muc_2.4_Tran_Hoang_Viet.pdf" title="Tải file PDF Bài 2">Tải PDF ↓</a>
+            </div>
+          </div>
+
+          <div class="pdf-card" role="listitem" data-open-pdf="3" tabindex="0">
+            <div class="pdf-card-head">
+              <span class="pdf-card-num">BÀI 03</span>
+              <span class="pdf-status-pill">46 trang · 3.5 MB</span>
+            </div>
+            <h3 class="pdf-card-code">Bài 3 – Bài tập 2 của mục 3.4</h3>
+            <p class="pdf-card-topic">Viết Prompt hiệu quả cho các tác vụ học tập</p>
+            <div class="pdf-card-filename">Bài 3- Bài Tập 2 của mục 3.4 Viết Prompt hiệu quả cho các tác vụ học tập.pdf</div>
+            <div class="pdf-print-url">Tệp PDF đính kèm: pdfs/bai3.pdf</div>
+            <div class="pdf-card-footer">
+              <button type="button" class="pdf-btn-view">Xem PDF →</button>
+              <a class="pdf-btn-dl-mini" href="pdfs/bai3.pdf" download="Bai_3_Muc_3.4_Tran_Hoang_Viet.pdf" title="Tải file PDF Bài 3">Tải PDF ↓</a>
+            </div>
+          </div>
+
+          <div class="pdf-card" role="listitem" data-open-pdf="4" tabindex="0">
+            <div class="pdf-card-head">
+              <span class="pdf-card-num">BÀI 04</span>
+              <span class="pdf-status-pill">13 trang · 267 KB</span>
+            </div>
+            <h3 class="pdf-card-code">Bài 4 – Bài tập 3 của mục 4.4</h3>
+            <p class="pdf-card-topic">Sử dụng công cụ hợp tác trực tuyến cho dự án nhóm</p>
+            <div class="pdf-card-filename">Bài 4- Bài Tập 3 của mục 4.4 Sử dụng công cụ hợp tác trực tuyến cho dự án nhóm.pdf</div>
+            <div class="pdf-print-url">Tệp PDF đính kèm: pdfs/bai4.pdf</div>
+            <div class="pdf-card-footer">
+              <button type="button" class="pdf-btn-view">Xem PDF →</button>
+              <a class="pdf-btn-dl-mini" href="pdfs/bai4.pdf" download="Bai_4_Muc_4.4_Tran_Hoang_Viet.pdf" title="Tải file PDF Bài 4">Tải PDF ↓</a>
+            </div>
+          </div>
+
+          <div class="pdf-card" role="listitem" data-open-pdf="5" tabindex="0">
+            <div class="pdf-card-head">
+              <span class="pdf-card-num">BÀI 05</span>
+              <span class="pdf-status-pill">20 trang · 1 MB</span>
+            </div>
+            <h3 class="pdf-card-code">Bài 5 – Bài tập 2 của mục 5.4</h3>
+            <p class="pdf-card-topic">Sử dụng AI tạo sinh để hỗ trợ sáng tạo nội dung</p>
+            <div class="pdf-card-filename">Bài 5- Bài tập 2 của mục 5.4 Sử dụng AI tạo sinh để hỗ trợ sáng tạo nội dung.pdf</div>
+            <div class="pdf-print-url">Tệp PDF đính kèm: pdfs/bai5.pdf</div>
+            <div class="pdf-card-footer">
+              <button type="button" class="pdf-btn-view">Xem PDF →</button>
+              <a class="pdf-btn-dl-mini" href="pdfs/bai5.pdf" download="Bai_5_Muc_5.4_Tran_Hoang_Viet.pdf" title="Tải file PDF Bài 5">Tải PDF ↓</a>
+            </div>
+          </div>
+
+          <div class="pdf-card" role="listitem" data-open-pdf="6" tabindex="0">
+            <div class="pdf-card-head">
+              <span class="pdf-card-num">BÀI 06</span>
+              <span class="pdf-status-pill">10 trang · 1.4 MB</span>
+            </div>
+            <h3 class="pdf-card-code">Bài 6 – Bài tập 4 của mục 6.4</h3>
+            <p class="pdf-card-topic">Sử dụng AI có trách nhiệm trong học tập và nghiên cứu</p>
+            <div class="pdf-card-filename">Bài 6- Bài tập 4 của mục 6.4 Sử dụng AI có trách nhiệm trong học tập và nghiên cứu.pdf</div>
+            <div class="pdf-print-url">Tệp PDF đính kèm: pdfs/bai6.pdf</div>
+            <div class="pdf-card-footer">
+              <button type="button" class="pdf-btn-view">Xem PDF →</button>
+              <a class="pdf-btn-dl-mini" href="pdfs/bai6.pdf" download="Bai_6_Muc_6.4_Tran_Hoang_Viet.pdf" title="Tải file PDF Bài 6">Tải PDF ↓</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TRANG 3: TỔNG KẾT & ĐÁNH GIÁ BẢN THÂN (REFLECTION)
+         =================================================================== -->
+    <section id="view-tong-ket" class="page-view page-break" aria-labelledby="summary-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Trang Tổng kết · Tự sự học thuật &amp; Định hướng tương lai</span>
+            <h1 id="summary-heading" style="margin-bottom: 6px;">Phản tư Hành trình &amp; Sự trưởng thành Số</h1>
+            <p style="margin-bottom: 0;">Nhìn lại trải nghiệm xây dựng Portfolio Kỹ thuật số, những năng lực cốt lõi đã lĩnh hội, thách thức vượt qua và lộ trình ứng dụng vào nghiên cứu Triết học tương lai.</p>
+          </div>
+        </div>
+
+        <!-- Trải nghiệm & Cảm nhận cá nhân -->
+        <div class="card" style="margin-bottom: 28px;">
+          <span class="card-kicker">01 · Trải nghiệm &amp; Cảm nhận cá nhân</span>
+          <h3>Từ nỗi e ngại công nghệ đến tư thế “Người học Triết học chủ động trong kỷ nguyên AI”</h3>
+          <p>
+            Khi mới bước vào học phần <em>Nhập môn Công nghệ số và Ứng dụng Trí tuệ nhân tạo</em> tại lớp <strong>VNU_QHX16</strong>, tôi mang theo không ít băn khoăn. Là một sinh viên ngành <strong>Triết học</strong> thuộc <strong>Khoa Triết học và Quản lý</strong>, vốn quen với việc đọc sách giấy, gạch chân từng trang tài liệu và trầm tư trước những khái niệm kinh điển, tôi từng nghĩ công nghệ số chỉ xoay quanh các thao tác kỹ thuật khô khan và ít có điểm chạm với tư duy nhân văn. Tuy nhiên, hành trình từng bước hoàn thành 6 bài tập thực hành và gói gọn tất cả vào trang Portfolio cá nhân này đã mang đến cho tôi một sự chuyển biến nhận thức rất sâu sắc.
+          </p>
+          <p>
+            Mỗi bài tập đều để lại cho tôi một trải nghiệm rất riêng và thiết thực. Ở <strong>Bài 1</strong>, cảm giác sắp xếp lại toàn bộ kho tài liệu học tập vốn lộn xộn thành một hệ thống thư mục gọn gàng giúp tôi nhận ra sự thanh thản trong tư duy khi mọi tri thức đều ở đúng vị trí của nó. Sang <strong>Bài 2</strong> và <strong>Bài 3</strong>, tôi thực sự bất ngờ trước sức mạnh của việc đặt câu hỏi đúng: khi biết vận dụng toán tử tìm kiếm nâng cao để lọc nhiễu thông tin và tối ưu hóa câu lệnh Prompt, công cụ số không còn trả về những nội dung chung chung mà trở thành một người bạn đối thoại học thuật hữu ích. Đến <strong>Bài 4</strong> và <strong>Bài 5</strong>, quá trình phối hợp trực tuyến với nhóm và thử nghiệm AI tạo sinh trong sáng tạo nội dung cho tôi thấy công nghệ không hề làm nghèo đi cảm xúc nhân văn, mà giúp ý tưởng triết học được diễn đạt trực quan, gần gũi và giàu sức lan tỏa hơn.
+          </p>
+          <p>
+            Điều khiến tôi tâm đắc và rung động nhất là nhận ra tinh thần của năng lực số lại gặp gỡ kỳ diệu với những triết gia <strong>Triết học Phương Tây</strong> mà tôi yêu thích. Kỹ năng viết Prompt và phản biện đầu ra của AI mang đậm tinh thần <strong>phương pháp đối thoại của Socrates</strong>: tri thức chân thực không tự đến từ những câu trả lời có sẵn, mà nảy sinh từ khả năng liên tục chất vấn, bóc tách giả định và không thỏa mãn với cái hời hợt. Trong khi đó, <strong>Bài 6</strong> về sử dụng AI có trách nhiệm lại là một bài thực hành sống động cho tinh thần <strong>tự chủ lý tính và đạo đức học nghĩa vụ của Immanuel Kant</strong> — nhắc nhở tôi luôn giữ vững chủ quyền tư duy, không phó mặc lý trí cho thuật toán và chịu trách nhiệm trọn vẹn trước mọi sản phẩm học thuật mang tên mình.
+          </p>
+          <p>
+            Khoảnh khắc hoàn thiện 6 tệp bài tập PDF và nhìn chúng hiện lên mạch lạc trên trang web Portfolio mang tên mình mang lại cho tôi một cảm giác tự hào rất rõ rệt. Quá trình làm dự án không chỉ rèn cho tôi kỹ năng sử dụng công cụ số, mà quan trọng hơn, giúp tôi rèn sự kiên nhẫn, tính hệ thống và sự tự tin của một sinh viên Trường Đại học Khoa học Xã hội và Nhân văn sẵn sàng bước vào thời đại trí tuệ nhân tạo.
+          </p>
+
+          <div class="grid-3" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-hairline);">
+            <div style="background: var(--bg-subtle); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-hairline);">
+              <span class="card-kicker" style="margin-bottom: 4px;">Cảm nhận 01</span>
+              <h4 style="margin-bottom: 6px;">Khoảnh khắc đáng nhớ nhất</h4>
+              <p style="font-size: 0.84rem; margin-bottom: 0;">Là lúc nhìn trọn bộ 6 bài tập PDF hội tụ trên một trang web thống nhất — thấy rõ bước chuyển mình từ thao tác cơ bản đến tư duy làm chủ công nghệ.</p>
+            </div>
+            <div style="background: var(--bg-subtle); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-hairline);">
+              <span class="card-kicker" style="margin-bottom: 4px;">Cảm nhận 02</span>
+              <h4 style="margin-bottom: 6px;">Sự thay đổi lớn nhất</h4>
+              <p style="font-size: 0.84rem; margin-bottom: 0;">Chuyển từ tâm lý e ngại công nghệ và dùng AI theo cảm tính sang tư thế chủ động, có phương pháp kiểm chứng và luôn đặt tư duy phản biện lên hàng đầu.</p>
+            </div>
+            <div style="background: var(--bg-subtle); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-hairline);">
+              <span class="card-kicker" style="margin-bottom: 4px;">Cảm nhận 03</span>
+              <h4 style="margin-bottom: 6px;">Giá trị mang theo lâu dài</h4>
+              <p style="font-size: 0.84rem; margin-bottom: 0;">Thói quen tổ chức tri thức khoa học, nghệ thuật đặt câu hỏi kiểu Socrates và kỷ luật liêm chính học thuật theo tinh thần Kant cho suốt chặng đường đại học.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Biểu đồ & So sánh Năng lực số Trước / Sau -->
+        <div class="card" style="margin-bottom: 28px;">
+          <span class="card-kicker">02 · Kiến thức &amp; Kỹ năng quan trọng nhất đã học được</span>
+          <h3>Bước tiến Năng lực số trên 6 Trụ cột (Trước vs. Sau học phần)</h3>
+
+          <div class="radar-wrap" style="margin-top: 18px;">
+            <!-- Crisp Vector Radar Chart -->
+            <div style="text-align: center;">
+              <svg viewBox="0 0 380 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Biểu đồ Radar so sánh năng lực số trước và sau học phần của Trần Hoàng Việt" style="max-width: 360px; margin: 0 auto;">
+                <!-- Concentric Hexagons -->
+                <g fill="none" stroke="rgba(24,26,24,0.14)" stroke-width="1">
+                  <polygon points="190,45 294,105 294,225 190,285 86,225 86,105"/>
+                  <polygon points="190,81 263,123 263,207 190,249 117,207 117,123"/>
+                  <polygon points="190,117 232,141 232,189 190,213 148,189 148,141"/>
+                  <!-- Axes -->
+                  <line x1="190" y1="45" x2="190" y2="285"/>
+                  <line x1="294" y1="105" x2="86" y2="225"/>
+                  <line x1="294" y1="225" x2="86" y2="105"/>
+                </g>
+
+                <!-- BEFORE Polygon (Amber) -->
+                <polygon points="190,111 236,138 226,186 190,225 148,189 144,138"
+                         fill="rgba(154,107,47,0.22)" stroke="#9A6B2F" stroke-width="2" stroke-dasharray="4 3"/>
+
+                <!-- AFTER Polygon (VNU Forest Jade) -->
+                <polygon points="190,54 285,110 286,220 190,275 96,219 94,110"
+                         fill="rgba(27,77,62,0.24)" stroke="#1B4D3E" stroke-width="2.4"/>
+
+                <!-- Data Points (After) -->
+                <g fill="#1B4D3E">
+                  <circle cx="190" cy="54" r="4"/>
+                  <circle cx="285" cy="110" r="4"/>
+                  <circle cx="286" cy="220" r="4"/>
+                  <circle cx="190" cy="275" r="4"/>
+                  <circle cx="96" cy="219" r="4"/>
+                  <circle cx="94" cy="110" r="4"/>
+                </g>
+
+                <!-- Labels -->
+                <text x="190" y="30" text-anchor="middle" font-size="11" font-weight="600" fill="#181A18">1. Tổ chức dữ liệu</text>
+                <text x="304" y="106" text-anchor="start" font-size="11" font-weight="600" fill="#181A18">2. Tìm kiếm</text>
+                <text x="304" y="232" text-anchor="start" font-size="11" font-weight="600" fill="#181A18">3. Prompt AI</text>
+                <text x="190" y="308" text-anchor="middle" font-size="11" font-weight="600" fill="#181A18">4. Hợp tác nhóm</text>
+                <text x="76" y="232" text-anchor="end" font-size="11" font-weight="600" fill="#181A18">5. Sáng tạo số</text>
+                <text x="76" y="106" text-anchor="end" font-size="11" font-weight="600" fill="#181A18">6. Đạo đức AI</text>
+              </svg>
+              <div style="display: flex; justify-content: center; gap: 18px; font-size: 0.78rem; margin-top: 6px;">
+                <span><strong style="color: #9A6B2F;">--- Trước học phần</strong></span>
+                <span><strong style="color: #1B4D3E;">━━━ Sau học phần</strong></span>
+              </div>
+            </div>
+
+            <div class="competency-bars">
+              <div>
+                <div class="bar-item-head"><span>1. Quản trị tệp &amp; tổ chức tri thức số</span><span style="font-family: var(--font-mono); color: var(--accent-primary);">45% → 92%</span></div>
+                <div class="bar-track"><div class="bar-fill-after" style="width: 92%;"></div><div class="bar-fill-before" style="width: 45%;"></div></div>
+              </div>
+              <div>
+                <div class="bar-item-head"><span>2. Tìm kiếm học thuật &amp; thẩm định CRAAP</span><span style="font-family: var(--font-mono); color: var(--accent-primary);">40% → 90%</span></div>
+                <div class="bar-track"><div class="bar-fill-after" style="width: 90%;"></div><div class="bar-fill-before" style="width: 40%;"></div></div>
+              </div>
+              <div>
+                <div class="bar-item-head"><span>3. Kỹ thuật Prompt Engineering &amp; hiểu cơ chế LLM</span><span style="font-family: var(--font-mono); color: var(--accent-primary);">30% → 93%</span></div>
+                <div class="bar-track"><div class="bar-fill-after" style="width: 93%;"></div><div class="bar-fill-before" style="width: 30%;"></div></div>
+              </div>
+              <div>
+                <div class="bar-item-head"><span>4. Điều phối dự án nhóm trực tuyến (Kanban/RACI)</span><span style="font-family: var(--font-mono); color: var(--accent-primary);">50% → 88%</span></div>
+                <div class="bar-track"><div class="bar-fill-after" style="width: 88%;"></div><div class="bar-fill-before" style="width: 50%;"></div></div>
+              </div>
+              <div>
+                <div class="bar-item-head"><span>5. Sáng tạo nội dung đa phương tiện có AI hỗ trợ</span><span style="font-family: var(--font-mono); color: var(--accent-primary);">35% → 90%</span></div>
+                <div class="bar-track"><div class="bar-fill-after" style="width: 90%;"></div><div class="bar-fill-before" style="width: 35%;"></div></div>
+              </div>
+              <div>
+                <div class="bar-item-head"><span>6. Liêm chính học thuật &amp; Đạo đức AI có trách nhiệm</span><span style="font-family: var(--font-mono); color: var(--accent-primary);">42% → 96%</span></div>
+                <div class="bar-track"><div class="bar-fill-after" style="width: 96%;"></div><div class="bar-fill-before" style="width: 42%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tâm đắc nhất & Thách thức vượt qua -->
+        <div class="grid-2" style="margin-bottom: 28px;">
+          <article class="card">
+            <span class="card-kicker">03 · Điểm tâm đắc nhất</span>
+            <h3>Kết nối bản sắc ngành Triết học xuyên suốt 6 bài tập</h3>
+            <p style="font-size: 0.9rem;">
+              Điều khiến tôi tâm đắc nhất khi xây dựng Portfolio là tôi không làm 6 bài tập rời rạc, mà dệt chúng thành một mạch học thuật thống nhất về <strong>Triết học &amp; Đạo đức AI</strong>:
+            </p>
+            <ul class="clean-list" style="font-size: 0.88rem;">
+              <li>Tài liệu tìm được ở <strong>Bài 2</strong> (Stanford Encyclopedia of Philosophy &amp; UNESCO) trở thành nền tảng lập luận cho Prompt ở <strong>Bài 3</strong> và bộ nguyên tắc đạo đức ở <strong>Bài 6</strong>.</li>
+              <li>Tác phẩm <em>Hang động Plato trong kỷ nguyên Thuật toán</em> ở <strong>Bài 5</strong> cho thấy tư tưởng triết học cổ điển hoàn toàn có thể sống động, trực quan và truyền cảm hứng mạnh mẽ khi kết hợp cùng công nghệ tạo sinh.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker">04 · Thách thức &amp; Bài học kinh nghiệm</span>
+            <h3>Vượt qua cám dỗ “lệ thuộc AI” &amp; bài toán cấu trúc thông tin</h3>
+            <ul class="clean-list" style="font-size: 0.88rem;">
+              <li><strong>Thách thức 1 — Ảo giác học thuật của AI:</strong> Trong quá trình thử nghiệm Bài 3, AI từng tạo ra một tên chương sách không tồn tại của Kant. <em>Bài học:</em> Không bao giờ tin tưởng mù quáng vào sự trôi chảy ngôn ngữ; luôn kiểm chứng nguồn gốc trước khi trích dẫn.</li>
+              <li><strong>Thách thức 2 — Sắp xếp khối lượng lớn sản phẩm trên website:</strong> Ban đầu nội dung dài dễ gây rối mắt cho người đọc. <em>Cách khắc phục:</em> Thiết kế cấu trúc 3 trang rõ ràng, thêm thanh điều hướng nhanh 6 bài tập, các thành phần tương tác thu gọn và chế độ xuất PDF đồng bộ.</li>
+              <li><strong>Thách thức 3 — Điều phối lịch học nhóm:</strong> Khắc phục bằng quy ước làm việc bất đồng bộ (Async-first) và kiểm tra chéo trên Kanban.</li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Lộ trình áp dụng tương lai -->
+        <div class="section-block" style="margin-top: 36px;">
+          <span class="eyebrow">05 · Tầm nhìn ứng dụng dài hạn</span>
+          <h2>Lộ trình Áp dụng Kỹ năng Số &amp; AI vào Tương lai (2026–2029)</h2>
+
+          <div class="timeline-future">
+            <div class="timeline-card">
+              <span class="card-kicker">Giai đoạn 1 · 2026–2027</span>
+              <h4>Học tập &amp; NCKH Sinh viên tại VNU-USSH</h4>
+              <p style="font-size: 0.86rem; margin-bottom: 0;">
+                Duy trì kho tri thức Triết học theo chuẩn <code>PARA × VNU-ISO</code>; kết hợp Zotero, toán tử tìm kiếm nâng cao và Prompt phản biện để thực hiện đề tài Nghiên cứu khoa học sinh viên cấp Khoa Triết học và Quản lý.
+              </p>
+            </div>
+
+            <div class="timeline-card mid">
+              <span class="card-kicker">Giai đoạn 2 · 2027–2028</span>
+              <h4>Khóa luận Tốt nghiệp về Đạo đức học AI</h4>
+              <p style="font-size: 0.86rem; margin-bottom: 0;">
+                Phát triển sâu chủ đề <em>“Chủ thể đạo đức và trách nhiệm nhân bản trong kỷ nguyên Trí tuệ nhân tạo tạo sinh”</em>, áp dụng trọn vẹn bộ 7 nguyên tắc liêm chính AI và các phương pháp trực quan hóa dữ liệu học thuật.
+              </p>
+            </div>
+
+            <div class="timeline-card long">
+              <span class="card-kicker">Giai đoạn 3 · Sau 2029</span>
+              <h4>Nhân văn số (Digital Humanities) &amp; Đạo đức Công nghệ</h4>
+              <p style="font-size: 0.86rem; margin-bottom: 0;">
+                Tiếp tục nâng cấp Portfolio này thành hồ sơ học thuật chuyên nghiệp để ứng tuyển học bổng sau đại học hoặc đảm nhận vai trò nghiên cứu chính sách, biên tập tri thức và tư vấn đạo đức AI nhân bản.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       FOOTER
+       ===================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color: var(--ink-primary); font-family: var(--font-serif);">Portfolio Kỹ thuật số — Trần Hoàng Việt</strong>
+        <div>Khoa Triết học và Quản lý · Trường ĐH Khoa học Xã hội và Nhân văn — ĐHQGHN (VNU-USSH) · Mã lớp: <code>VNU_QHX16</code></div>
+      </div>
+      <div class="footer-links no-print">
+        <a href="#gioi-thieu" data-view-target="gioi-thieu">01. Giới thiệu</a>
+        <a href="#du-an" data-view-target="du-an">02. Dự án (6 Bài tập)</a>
+        <a href="#tong-ket" data-view-target="tong-ket">03. Tổng kết</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       TRÌNH XEM TÀI LIỆU PDF TRỰC TIẾP (Tệp PDF Nội Bộ — 103 Trang)
+       ===================================================================== -->
+  <div id="pdf-modal-overlay" class="pdf-modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pdf-modal-title">
+    <div id="pdf-modal" class="pdf-modal">
+      <div class="pdf-modal-topbar">
+        <div class="pdf-modal-meta">
+          <span id="pdf-modal-kicker" class="pdf-modal-kicker">Bài 1 – Bài tập 1 của mục 1.4 · 10 trang</span>
+          <h2 id="pdf-modal-title" class="pdf-modal-title">Thao tác cơ bản với tệp tin và thư mục</h2>
+        </div>
+
+        <div class="pdf-modal-actions">
+          <div id="pdf-zoom-group" class="pdf-zoom-group" aria-label="Thu phóng trang tài liệu">
+            <button type="button" id="pdf-zoom-out" class="pdf-zoom-btn" title="Thu nhỏ">−</button>
+            <span id="pdf-zoom-val" class="pdf-zoom-val">100%</span>
+            <button type="button" id="pdf-zoom-in" class="pdf-zoom-btn" title="Phóng to">+</button>
+          </div>
+          <div class="pdf-mode-switch" role="group" aria-label="Chế độ xem PDF">
+            <button type="button" class="pdf-mode-btn is-active" data-pdf-mode="pages">Đọc từng trang</button>
+            <button type="button" class="pdf-mode-btn" data-pdf-mode="native">PDF gốc</button>
+          </div>
+          <a id="pdf-modal-download" class="btn btn-primary btn-sm" href="#">Tải file PDF ↓</a>
+          <a id="pdf-modal-open" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">Mở tab mới ↗</a>
+          <button type="button" id="pdf-modal-close" class="pdf-modal-close" aria-label="Đóng trình xem PDF">×</button>
+        </div>
+      </div>
+
+      <div id="pdf-modal-body" class="pdf-modal-body">
+        <div class="pdf-viewer-stage">
+          <div id="pdf-pages-scroll" class="pdf-pages-scroll">
+            <div id="pdf-pages-list" class="pdf-pages-list"></div>
+          </div>
+          <iframe id="pdf-live-iframe" class="pdf-live-iframe is-hidden" title="Trình xem tệp PDF gốc"></iframe>
+          <div class="pdf-viewer-footer">
+            <span id="pdf-viewer-filename" style="font-family: var(--font-mono);"></span>
+            <span>Tệp lưu trực tiếp trên web · <a id="pdf-viewer-fallback-link" href="#" target="_blank" rel="noopener noreferrer"><strong>Mở file PDF gốc ↗</strong></a></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
