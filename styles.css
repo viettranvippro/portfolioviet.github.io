@@ -1376,14 +1376,33 @@ p {
   overflow: hidden;
   width: calc(min(100%, 840px) * var(--pdf-zoom, 1));
   max-width: none;
+  min-height: 220px;
   transition: width 140ms ease;
 }
 
-.pdf-page-img {
+.pdf-page-img,
+.pdf-page-canvas {
   width: 100%;
   height: auto;
   display: block;
   background: #FFFFFF;
+}
+
+.pdf-page-loading {
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  background: #FAF9F6;
+}
+
+.pdf-viewer-status {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
 }
 
 .pdf-page-badge {
