@@ -1,8 +1,8 @@
 /* ==========================================================================
    Portfolio Kỹ Thuật Số — Trần Hoàng Việt (VNU-USSH | VNU_QHX16)
-   Navigation + Built-in Vector PDF.js Reader + Real PDF Blob Download/Open
-   (100% self-contained: works from 1 single HTML file or full folder,
-    zero third-party links, razor-sharp Retina vector rendering at any zoom)
+   Navigation + High-FPS Background Web Worker PDF.js Reader + Blob Downloads
+   (60 FPS smooth scrolling, background thread parsing, viewport priority queue,
+    GPU canvas recycling, crisp Retina rendering, 100% self-contained)
    ========================================================================== */
 
 (function () {
@@ -96,7 +96,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. 6 Real PDF Files + Built-in HiDPI Vector PDF.js Reader + Blob Downloads
+     2. 6 Real PDF Files + Background Web Worker PDF.js Reader + Blob Downloads
      ------------------------------------------------------------------------ */
   const pdfFiles = {
     1: {
@@ -149,17 +149,53 @@
     }
   };
 
-  // Cache decoded Uint8Array + Blob URL per assignment (decoded lazily on first click)
+  // Lazy background Web Worker setup (runs PDF parsing off the UI thread!)
+  let pdfWorkerInitialized = false;
+  function ensurePdfWorker() {
+    if (pdfWorkerInitialized || !window.pdfjsLib) return;
+    pdfWorkerInitialized = true;
+
+    const workerSrcEl = document.getElementById('pdfjs-worker-src');
+    if (!workerSrcEl) return;
+
+    // Preferred: real background Web Worker via Blob URL (0ms main-thread block!)
+    if (typeof Worker !== 'undefined') {
+      try {
+        const blob = new Blob([workerSrcEl.textContent], { type: 'application/javascript' });
+        const workerUrl = URL.createObjectURL(blob);
+        const bgWorker = new Worker(workerUrl);
+        window.pdfjsLib.GlobalWorkerOptions.workerPort = bgWorker;
+        return;
+      } catch (_) {
+        // Fallback below if CSP/sandbox disallows Blob Workers
+      }
+    }
+
+    // Fallback: evaluate worker source once so PDF.js fake worker works cleanly
+    if (!window.pdfjsWorker) {
+      try {
+        const sc = document.createElement('script');
+        sc.textContent = workerSrcEl.textContent;
+        document.head.appendChild(sc);
+      } catch (_) {}
+    }
+  }
+
+  // Cache decoded Uint8Array + Blob URL per assignment
   const pdfCache = {};
 
-  function base64ToUint8Array(b64) {
-    const bin = atob(b64);
-    const len = bin.length;
-    const out = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      out[i] = bin.charCodeAt(i);
+  async function base64ToUint8ArrayFast(b64) {
+    // Fast native C++ decoding via data URL fetch (avoids blocking main thread loop)
+    try {
+      const res = await fetch('data:application/pdf;base64,' + b64);
+      return new Uint8Array(await res.arrayBuffer());
+    } catch (_) {
+      const bin = atob(b64);
+      const len = bin.length;
+      const out = new Uint8Array(len);
+      for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+      return out;
     }
-    return out;
   }
 
   async function loadPdfAsset(num) {
@@ -170,8 +206,11 @@
     if (!item) throw new Error('Không tìm thấy bài tập PDF #' + key);
 
     let bytes = null;
-    if (window.__EMBEDDED_PDF_B64__ && window.__EMBEDDED_PDF_B64__[key]) {
-      bytes = base64ToUint8Array(window.__EMBEDDED_PDF_B64__[key]);
+    const b64El = document.getElementById('pdf-b64-' + key);
+    if (b64El && b64El.textContent) {
+      bytes = await base64ToUint8ArrayFast(b64El.textContent.trim());
+    } else if (window.__EMBEDDED_PDF_B64__ && window.__EMBEDDED_PDF_B64__[key]) {
+      bytes = await base64ToUint8ArrayFast(window.__EMBEDDED_PDF_B64__[key]);
     } else {
       const res = await fetch(item.localPath);
       if (!res.ok) throw new Error('Không thể tải tệp ' + item.localPath);
@@ -196,7 +235,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(() => a.remove(), 250);
-    } catch (err) {
+    } catch (_) {
       window.open(item.localPath, '_blank', 'noopener');
     }
   }
@@ -216,7 +255,7 @@
         a.click();
         setTimeout(() => a.remove(), 250);
       }
-    } catch (err) {
+    } catch (_) {
       window.open(item.localPath, '_blank', 'noopener');
     }
   }
@@ -242,38 +281,131 @@
 
   let activePdfNum = null;
   let activePdfDoc = null;
+  let activeSheets = [];
   let activeRenderToken = 0;
-  let pageObserver = null;
+  let activeMode = 'pages';
   let zoomLevel = 1;
+
+  // Serial render loop & scroll settle state
+  let isRenderLoopRunning = false;
+  let renderPending = false;
+  let currentRenderTask = null;
+  let scrollSettleTimer = null;
   let zoomRerenderTimer = null;
+  let isUserScrolling = false;
+
+  const KEEP_CANVAS_RADIUS = 5;  // Unload GPU canvases farther than ±5 pages from center
+  const RENDER_WINDOW_RADIUS = 2; // Pre-render current page + 2 neighbors each side
 
   function applyZoomCss() {
     if (pdfPagesList) pdfPagesList.style.setProperty('--pdf-zoom', String(zoomLevel));
     if (pdfZoomVal) pdfZoomVal.textContent = `${Math.round(zoomLevel * 100)}%`;
   }
 
+  function nextFrame() {
+    return new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+
+  function cancelInFlightTask() {
+    if (currentRenderTask) {
+      try { currentRenderTask.cancel(); } catch (_) {}
+      currentRenderTask = null;
+    }
+  }
+
+  function releaseSheetCanvas(sheet) {
+    const canvas = sheet.querySelector('canvas.pdf-page-canvas');
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+      canvas.remove();
+    }
+    if (!sheet.querySelector('.pdf-page-loading')) {
+      const loader = document.createElement('div');
+      loader.className = 'pdf-page-loading';
+      loader.textContent = `Trang ${sheet.dataset.pageNum} / ${activeSheets.length}`;
+      sheet.insertBefore(loader, sheet.firstChild);
+    }
+    sheet.dataset.renderedZoom = '';
+  }
+
   function cleanupActivePdfRender() {
     activeRenderToken++;
-    if (pageObserver) {
-      pageObserver.disconnect();
-      pageObserver = null;
+    cancelInFlightTask();
+    if (scrollSettleTimer) {
+      clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = null;
     }
     if (zoomRerenderTimer) {
       clearTimeout(zoomRerenderTimer);
       zoomRerenderTimer = null;
     }
+    isUserScrolling = false;
+    activeSheets.forEach((s) => {
+      const c = s.querySelector('canvas.pdf-page-canvas');
+      if (c) { c.width = 0; c.height = 0; }
+    });
+    activeSheets = [];
     if (activePdfDoc) {
       try { activePdfDoc.destroy(); } catch (_) {}
       activePdfDoc = null;
     }
   }
 
-  async function renderSingleCanvasPage(pdfDoc, pageNum, sheetEl, token) {
-    if (token !== activeRenderToken) return;
-    if (sheetEl.dataset.renderedZoom === String(zoomLevel)) return;
-    if (sheetEl.dataset.rendering === '1') return;
-    sheetEl.dataset.rendering = '1';
+  function getCenterPageIndex() {
+    if (!pdfPagesScroll || !activeSheets.length) return 0;
+    const scrollMid = pdfPagesScroll.scrollTop + pdfPagesScroll.clientHeight * 0.45;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < activeSheets.length; i++) {
+      const el = activeSheets[i];
+      const mid = el.offsetTop + el.offsetHeight * 0.5;
+      const dist = Math.abs(mid - scrollMid);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      } else if (el.offsetTop > scrollMid + pdfPagesScroll.clientHeight) {
+        break;
+      }
+    }
+    return bestIdx;
+  }
 
+  function recycleFarCanvases(centerIdx) {
+    for (let i = 0; i < activeSheets.length; i++) {
+      if (Math.abs(i - centerIdx) > KEEP_CANVAS_RADIUS && activeSheets[i].dataset.renderedZoom) {
+        releaseSheetCanvas(activeSheets[i]);
+      }
+    }
+  }
+
+  function pickNextPageToRender(centerIdx) {
+    const zoomStr = String(zoomLevel);
+    // Priority order: center, +1, -1, +2, -2
+    const offsets = [0];
+    for (let d = 1; d <= RENDER_WINDOW_RADIUS; d++) {
+      offsets.push(d, -d);
+    }
+    for (let k = 0; k < offsets.length; k++) {
+      const idx = centerIdx + offsets[k];
+      if (idx >= 0 && idx < activeSheets.length) {
+        if (activeSheets[idx].dataset.renderedZoom !== zoomStr) {
+          return idx;
+        }
+      }
+    }
+    return -1;
+  }
+
+  async function renderSingleCanvasPage(pdfDoc, pageIdx, token) {
+    const sheetEl = activeSheets[pageIdx];
+    if (!sheetEl || token !== activeRenderToken) return;
+
+    const targetZoom = zoomLevel;
+    const targetZoomStr = String(targetZoom);
+    if (sheetEl.dataset.renderedZoom === targetZoomStr) return;
+
+    const pageNum = pageIdx + 1;
     try {
       const page = await pdfDoc.getPage(pageNum);
       if (token !== activeRenderToken) return;
@@ -281,40 +413,98 @@
       const scrollW = (pdfPagesScroll && pdfPagesScroll.clientWidth > 120)
         ? pdfPagesScroll.clientWidth - 40
         : 840;
-      const targetCssWidth = Math.min(scrollW, 840) * zoomLevel;
+      const targetCssWidth = Math.min(scrollW, 840) * targetZoom;
       const baseVp = page.getViewport({ scale: 1 });
-      const cssScale = Math.max(0.5, targetCssWidth / baseVp.width);
-      // Supersample at least 2x (up to 3x on Retina) for razor-sharp vector text
-      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
-      const renderVp = page.getViewport({ scale: cssScale * dpr });
+      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
+      // Cap canvas pixel width to keep text razor-sharp while preventing giant GPU texture stalls
+      const maxPixelWidth = Math.round(1600 * Math.max(1, targetZoom));
+      const desiredPixelWidth = Math.min(targetCssWidth * dpr, maxPixelWidth);
+      const renderScale = Math.max(0.5, desiredPixelWidth / baseVp.width);
+      const renderVp = page.getViewport({ scale: renderScale });
 
-      let canvas = sheetEl.querySelector('canvas.pdf-page-canvas');
-      if (!canvas) {
-        canvas = document.createElement('canvas');
-        canvas.className = 'pdf-page-canvas';
-        const loader = sheetEl.querySelector('.pdf-page-loading');
-        if (loader) loader.remove();
-        sheetEl.insertBefore(canvas, sheetEl.firstChild);
+      const offCanvas = document.createElement('canvas');
+      offCanvas.className = 'pdf-page-canvas';
+      offCanvas.width = Math.max(1, Math.floor(renderVp.width));
+      offCanvas.height = Math.max(1, Math.floor(renderVp.height));
+
+      const ctx = offCanvas.getContext('2d', { alpha: false });
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+
+      const task = page.render({ canvasContext: ctx, viewport: renderVp });
+      currentRenderTask = task;
+      await task.promise;
+      if (currentRenderTask === task) currentRenderTask = null;
+
+      if (token !== activeRenderToken || zoomLevel !== targetZoom) {
+        offCanvas.width = 0;
+        offCanvas.height = 0;
+        return;
       }
 
-      canvas.width = Math.max(1, Math.floor(renderVp.width));
-      canvas.height = Math.max(1, Math.floor(renderVp.height));
-      const ctx = canvas.getContext('2d', { alpha: false });
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // Swap freshly painted canvas into DOM in 1 atomic operation (zero flicker!)
+      const oldCanvas = sheetEl.querySelector('canvas.pdf-page-canvas');
+      if (oldCanvas) {
+        oldCanvas.width = 0;
+        oldCanvas.height = 0;
+        oldCanvas.remove();
+      }
+      const loader = sheetEl.querySelector('.pdf-page-loading');
+      if (loader) loader.remove();
 
-      await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
-      if (token !== activeRenderToken) return;
-
-      sheetEl.style.aspectRatio = '';
-      sheetEl.style.minHeight = '0';
-      sheetEl.dataset.renderedZoom = String(zoomLevel);
+      sheetEl.insertBefore(offCanvas, sheetEl.firstChild);
+      sheetEl.style.aspectRatio = `${baseVp.width} / ${baseVp.height}`;
+      sheetEl.dataset.renderedZoom = targetZoomStr;
     } catch (err) {
+      if (err && err.name === 'RenderingCancelledException') return;
       const loader = sheetEl.querySelector('.pdf-page-loading');
       if (loader) loader.textContent = `Không thể vẽ trang ${pageNum}`;
-    } finally {
-      sheetEl.dataset.rendering = '0';
     }
+  }
+
+  async function pumpRenderQueue(token) {
+    if (isRenderLoopRunning) {
+      renderPending = true;
+      return;
+    }
+    isRenderLoopRunning = true;
+
+    try {
+      while (token === activeRenderToken && activePdfDoc && activeMode === 'pages') {
+        renderPending = false;
+        if (isUserScrolling) break;
+
+        const centerIdx = getCenterPageIndex();
+        recycleFarCanvases(centerIdx);
+
+        const nextIdx = pickNextPageToRender(centerIdx);
+        if (nextIdx === -1) break;
+
+        await renderSingleCanvasPage(activePdfDoc, nextIdx, token);
+        // Yield 1 animation frame so scroll / clicks always respond immediately at 60 FPS
+        await nextFrame();
+
+        if (token !== activeRenderToken) break;
+      }
+    } finally {
+      isRenderLoopRunning = false;
+      if (renderPending && token === activeRenderToken && !isUserScrolling) {
+        renderPending = false;
+        pumpRenderQueue(token);
+      }
+    }
+  }
+
+  if (pdfPagesScroll) {
+    pdfPagesScroll.addEventListener('scroll', () => {
+      if (!activePdfDoc || activeMode !== 'pages') return;
+      isUserScrolling = true;
+      if (scrollSettleTimer) clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = setTimeout(() => {
+        isUserScrolling = false;
+        pumpRenderQueue(activeRenderToken);
+      }, 75);
+    }, { passive: true });
   }
 
   async function renderPdfPagesVector(num, item, asset) {
@@ -322,14 +512,15 @@
     cleanupActivePdfRender();
     const token = activeRenderToken;
 
-    pdfPagesList.innerHTML = '<div class="pdf-viewer-status">Đang tải tài liệu PDF độ nét cao…</div>';
+    pdfPagesList.innerHTML = '<div class="pdf-viewer-status">Đang mở tài liệu PDF…</div>';
     if (pdfPagesScroll) pdfPagesScroll.scrollTop = 0;
 
     if (!window.pdfjsLib) {
-      // Fallback to native PDF iframe if pdf.js wasn't loaded
       setPdfMode('native');
       return;
     }
+
+    ensurePdfWorker();
 
     try {
       const loadingTask = window.pdfjsLib.getDocument({
@@ -351,7 +542,7 @@
       const firstVp = firstPage.getViewport({ scale: 1 });
       const aspect = `${firstVp.width} / ${firstVp.height}`;
 
-      pdfPagesList.innerHTML = '';
+      const frag = document.createDocumentFragment();
       const sheets = [];
 
       for (let p = 1; p <= total; p++) {
@@ -362,7 +553,7 @@
 
         const loader = document.createElement('div');
         loader.className = 'pdf-page-loading';
-        loader.textContent = `Đang hiển thị trang ${p} / ${total}…`;
+        loader.textContent = `Trang ${p} / ${total}`;
 
         const badge = document.createElement('span');
         badge.className = 'pdf-page-badge';
@@ -370,61 +561,30 @@
 
         sheet.appendChild(loader);
         sheet.appendChild(badge);
-        pdfPagesList.appendChild(sheet);
+        frag.appendChild(sheet);
         sheets.push(sheet);
       }
 
-      // Render first 2 pages right away for instant crisp feedback
-      for (let i = 0; i < Math.min(2, sheets.length); i++) {
-        await renderSingleCanvasPage(pdfDoc, i + 1, sheets[i], token);
-      }
+      pdfPagesList.innerHTML = '';
+      pdfPagesList.appendChild(frag);
+      activeSheets = sheets;
 
-      // Progressively render remaining pages as user scrolls
-      if ('IntersectionObserver' in window) {
-        pageObserver = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              const sheet = entry.target;
-              const pNum = Number(sheet.dataset.pageNum);
-              renderSingleCanvasPage(pdfDoc, pNum, sheet, token);
-            }
-          });
-        }, {
-          root: pdfPagesScroll || null,
-          rootMargin: '900px 0px'
-        });
-        sheets.forEach((s) => pageObserver.observe(s));
-      } else {
-        for (let i = 2; i < sheets.length; i++) {
-          await renderSingleCanvasPage(pdfDoc, i + 1, sheets[i], token);
-        }
-      }
-    } catch (err) {
+      // Kick off non-blocking serial priority render loop
+      pumpRenderQueue(token);
+    } catch (_) {
       if (token !== activeRenderToken) return;
-      pdfPagesList.innerHTML = '<div class="pdf-viewer-status">Không thể khởi tạo trình đọc vector. Đang chuyển sang trình xem PDF gốc…</div>';
+      pdfPagesList.innerHTML = '<div class="pdf-viewer-status">Đang chuyển sang trình xem PDF gốc…</div>';
       setPdfMode('native');
     }
   }
 
-  function rerenderVisiblePagesAtCurrentZoom() {
-    if (!activePdfDoc || !pdfPagesList || !pdfPagesScroll) return;
-    const token = activeRenderToken;
-    const containerRect = pdfPagesScroll.getBoundingClientRect();
-    const sheets = pdfPagesList.querySelectorAll('.pdf-page-sheet');
-    sheets.forEach((sheet) => {
-      const rect = sheet.getBoundingClientRect();
-      const nearViewport = rect.bottom >= containerRect.top - 900 && rect.top <= containerRect.bottom + 900;
-      if (nearViewport) {
-        renderSingleCanvasPage(activePdfDoc, Number(sheet.dataset.pageNum), sheet, token);
-      }
-    });
-  }
-
   async function setPdfMode(mode) {
+    activeMode = mode;
     pdfModeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.pdfMode === mode));
     const item = activePdfNum ? pdfFiles[String(activePdfNum)] : null;
 
     if (mode === 'native') {
+      cancelInFlightTask();
       if (pdfPagesScroll) pdfPagesScroll.classList.add('is-hidden');
       if (pdfZoomGroup) pdfZoomGroup.style.display = 'none';
       if (pdfLiveIframe) {
@@ -446,6 +606,7 @@
       }
       if (pdfPagesScroll) pdfPagesScroll.classList.remove('is-hidden');
       if (pdfZoomGroup) pdfZoomGroup.style.display = 'inline-flex';
+      if (activePdfDoc) pumpRenderQueue(activeRenderToken);
     }
   }
 
@@ -454,6 +615,7 @@
     if (!item || !pdfModalOverlay) return;
 
     activePdfNum = String(num);
+    activeMode = 'pages';
     zoomLevel = 1;
     applyZoomCss();
 
@@ -473,8 +635,13 @@
     if (pdfZoomGroup) pdfZoomGroup.style.display = 'inline-flex';
     pdfModeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.pdfMode === 'pages'));
 
+    // Let the modal paint its open animation frame before decoding heavy Base64
+    await nextFrame();
+
     try {
       const asset = await loadPdfAsset(num);
+      if (activePdfNum !== String(num)) return;
+
       if (pdfDownloadLink) {
         pdfDownloadLink.setAttribute('href', asset.blobUrl);
         pdfDownloadLink.setAttribute('download', item.downloadName);
@@ -492,6 +659,7 @@
 
   function closePdfModal() {
     if (!pdfModalOverlay) return;
+    activePdfNum = null;
     cleanupActivePdfRender();
     pdfModalOverlay.classList.remove('is-open');
     pdfModalOverlay.setAttribute('aria-hidden', 'true');
@@ -505,8 +673,11 @@
 
   function scheduleZoomRerender() {
     applyZoomCss();
+    cancelInFlightTask();
     if (zoomRerenderTimer) clearTimeout(zoomRerenderTimer);
-    zoomRerenderTimer = setTimeout(rerenderVisiblePagesAtCurrentZoom, 180);
+    zoomRerenderTimer = setTimeout(() => {
+      pumpRenderQueue(activeRenderToken);
+    }, 160);
   }
 
   if (pdfZoomOut) {
@@ -522,7 +693,7 @@
     });
   }
 
-  // Real Blob PDF download handlers (works standalone even without pdfs/ folder!)
+  // Real Blob PDF download & open handlers
   document.querySelectorAll('[data-download-pdf]').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();

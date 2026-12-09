@@ -1166,9 +1166,7 @@ p {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(16, 24, 20, 0.56);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(16, 24, 20, 0.68);
   display: none;
   align-items: center;
   justify-content: center;
@@ -1353,6 +1351,8 @@ p {
   overflow-x: auto;
   padding: 20px 16px 28px;
   background: #D8DFDC;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .pdf-pages-scroll.is-hidden {
@@ -1372,12 +1372,11 @@ p {
   background: #FFFFFF;
   border: 1px solid rgba(24, 26, 24, 0.14);
   border-radius: 4px;
-  box-shadow: 0 6px 22px -6px rgba(15, 24, 20, 0.24);
+  box-shadow: 0 4px 16px -4px rgba(15, 24, 20, 0.2);
   overflow: hidden;
   width: calc(min(100%, 840px) * var(--pdf-zoom, 1));
   max-width: none;
-  min-height: 220px;
-  transition: width 140ms ease;
+  contain: layout style paint;
 }
 
 .pdf-page-img,
@@ -1389,9 +1388,10 @@ p {
 }
 
 .pdf-page-loading {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  min-height: 360px;
   color: var(--ink-muted);
   font-size: 0.84rem;
   font-family: var(--font-mono);
