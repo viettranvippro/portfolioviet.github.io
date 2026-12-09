@@ -1,15 +1,17 @@
 /* ==========================================================================
    Portfolio Kỹ Thuật Số — Trần Hoàng Việt (VNU-USSH | VNU_QHX16)
-   Navigation + High-FPS Background Web Worker PDF.js Reader + Blob Downloads
-   (60 FPS smooth scrolling, background thread parsing, viewport priority queue,
-    GPU canvas recycling, crisp Retina rendering, 100% self-contained)
+   Navigation, Roadmap Accordion, Ripple UX, Synchronized Interactive Radar
+   & Bars Chart, Scroll Reveal, and 60 FPS Web Worker PDF.js Reader
    ========================================================================== */
 
 (function () {
   'use strict';
 
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   /* ------------------------------------------------------------------------
-     1. Page Navigation
+     1. Page Navigation & Scroll Reveal
      ------------------------------------------------------------------------ */
   const navBtns = document.querySelectorAll('[data-view-target]');
   const pageViews = document.querySelectorAll('.page-view');
@@ -20,6 +22,51 @@
   const projectPills = document.querySelectorAll('.proj-pill');
 
   let isShowingAll = false;
+
+  // Scroll reveal observer
+  const revealItems = document.querySelectorAll('.reveal-item');
+  let revealObserver = null;
+
+  function revealVisibleNow() {
+    const vh = window.innerHeight || 900;
+    revealItems.forEach((el) => {
+      if (el.classList.contains('is-revealed')) return;
+      const section = el.closest('.page-view');
+      if (section && !section.classList.contains('is-visible') && !document.body.classList.contains('show-all-views')) {
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.top < vh * 0.96 && rect.bottom > 0) {
+        el.classList.add('is-revealed');
+      }
+    });
+  }
+
+  function initScrollReveal() {
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+      revealItems.forEach((el) => el.classList.add('is-revealed'));
+      return;
+    }
+
+    revealObserver = new IntersectionObserver((entries) => {
+      let staggerIdx = 0;
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const target = entry.target;
+        const delay = Math.min(staggerIdx * 55, 220);
+        staggerIdx++;
+        if (delay > 0) {
+          setTimeout(() => target.classList.add('is-revealed'), delay);
+        } else {
+          target.classList.add('is-revealed');
+        }
+        revealObserver.unobserve(target);
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+
+    revealItems.forEach((el) => revealObserver.observe(el));
+    requestAnimationFrame(revealVisibleNow);
+  }
 
   function updateActivePill(targetId) {
     projectPills.forEach((pill) => {
@@ -56,6 +103,11 @@
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    requestAnimationFrame(() => {
+      revealVisibleNow();
+      checkCompetencyChartInView();
+    });
   }
 
   navBtns.forEach((btn) => {
@@ -87,7 +139,14 @@
       document.body.classList.toggle('show-all-views', isShowingAll);
       viewAllBtn.setAttribute('aria-pressed', String(isShowingAll));
       viewAllBtn.textContent = isShowingAll ? 'Chế độ từng trang' : 'Xem toàn bộ';
-      if (!isShowingAll) setActiveView('gioi-thieu');
+      if (!isShowingAll) {
+        setActiveView('gioi-thieu');
+      } else {
+        requestAnimationFrame(() => {
+          revealVisibleNow();
+          checkCompetencyChartInView();
+        });
+      }
     });
   }
 
@@ -96,96 +155,525 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. 6 Real PDF Files + Background Web Worker PDF.js Reader + Blob Downloads
+     2. Home Roadmap Accordion (Hover + Click Expandable, Summary-only)
+     ------------------------------------------------------------------------ */
+  const accordionContainer = document.getElementById('roadmap-accordion');
+  if (accordionContainer) {
+    const accItems = Array.from(accordionContainer.querySelectorAll('.roadmap-acc-item'));
+    const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    let pinnedItem = null;
+    let hoverTimer = null;
+
+    function setAccOpen(targetItem, open) {
+      targetItem.classList.toggle('is-open', open);
+      const btn = targetItem.querySelector('.roadmap-acc-trigger');
+      if (btn) btn.setAttribute('aria-expanded', String(open));
+    }
+
+    function openSingleAcc(targetItem) {
+      accItems.forEach((item) => setAccOpen(item, item === targetItem));
+    }
+
+    accItems.forEach((item) => {
+      const trigger = item.querySelector('.roadmap-acc-trigger');
+      if (!trigger) return;
+
+      trigger.addEventListener('click', () => {
+        if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+        const wasPinned = pinnedItem === item;
+        if (wasPinned) {
+          pinnedItem = null;
+          setAccOpen(item, false);
+        } else {
+          pinnedItem = item;
+          openSingleAcc(item);
+        }
+      });
+
+      if (canHover) {
+        item.addEventListener('mouseenter', () => {
+          if (hoverTimer) clearTimeout(hoverTimer);
+          hoverTimer = setTimeout(() => {
+            openSingleAcc(item);
+          }, 55);
+        });
+      }
+    });
+
+    if (canHover) {
+      accordionContainer.addEventListener('mouseleave', () => {
+        if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+        if (pinnedItem) {
+          openSingleAcc(pinnedItem);
+        } else {
+          accItems.forEach((item) => setAccOpen(item, false));
+        }
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     3. Ripple Effect for "Xem tài liệu" Buttons
+     ------------------------------------------------------------------------ */
+  function spawnRipple(btn, clientX, clientY) {
+    if (!btn || prefersReducedMotion) return;
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 0.85;
+    const x = (typeof clientX === 'number' ? clientX - rect.left : rect.width / 2) - size / 2;
+    const y = (typeof clientY === 'number' ? clientY - rect.top : rect.height / 2) - size / 2;
+
+    const span = document.createElement('span');
+    span.className = 'btn-ripple';
+    span.style.width = `${size}px`;
+    span.style.height = `${size}px`;
+    span.style.left = `${x}px`;
+    span.style.top = `${y}px`;
+    btn.appendChild(span);
+    setTimeout(() => span.remove(), 560);
+  }
+
+  document.querySelectorAll('.ripple-btn').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      spawnRipple(btn, e.clientX, e.clientY);
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     4. Interactive Synchronized Competency Radar Chart + 6 Progress Bars
+     ------------------------------------------------------------------------ */
+  const competencyData = [
+    { short: '1. Tổ chức dữ liệu', full: '1. Quản trị tệp & tổ chức tri thức số', before: 45, after: 92 },
+    { short: '2. Tìm kiếm', full: '2. Tìm kiếm học thuật & thẩm định CRAAP', before: 40, after: 90 },
+    { short: '3. Prompt AI', full: '3. Kỹ thuật Prompt Engineering & hiểu cơ chế LLM', before: 30, after: 93 },
+    { short: '4. Hợp tác nhóm', full: '4. Điều phối dự án nhóm trực tuyến (Kanban/RACI)', before: 50, after: 88 },
+    { short: '5. Sáng tạo số', full: '5. Sáng tạo nội dung đa phương tiện có AI hỗ trợ', before: 35, after: 90 },
+    { short: '6. Đạo đức AI', full: '6. Liêm chính học thuật & Đạo đức AI có trách nhiệm', before: 42, after: 96 }
+  ];
+
+  const RADAR_CX = 200;
+  const RADAR_CY = 170;
+  const RADAR_R = 115;
+
+  const chartCard = document.getElementById('competency-chart-card');
+  const radarSvg = document.getElementById('competency-radar-svg');
+  const polyBefore = document.getElementById('radar-poly-before');
+  const polyAfter = document.getElementById('radar-poly-after');
+  const dotsBefore = document.querySelectorAll('.radar-dot-before');
+  const dotsAfter = document.querySelectorAll('.radar-dot-after');
+  const radarHits = document.querySelectorAll('.radar-hit');
+  const radarLabels = document.querySelectorAll('.radar-label');
+  const radarAxes = document.querySelectorAll('.radar-axis');
+  const activeRing = document.getElementById('radar-active-ring');
+  const radarTooltip = document.getElementById('radar-tooltip');
+  const ttTitle = document.getElementById('radar-tt-title');
+  const ttBefore = document.getElementById('radar-tt-before');
+  const ttAfter = document.getElementById('radar-tt-after');
+  const ttDelta = document.getElementById('radar-tt-delta');
+  const layerBeforeEl = document.getElementById('radar-layer-before');
+  const layerAfterEl = document.getElementById('radar-layer-after');
+  const toggleBtns = document.querySelectorAll('[data-radar-layer]');
+  const barsContainer = document.getElementById('competency-bars');
+  const barItems = document.querySelectorAll('.comp-bar-item');
+
+  const layerState = { before: true, after: true };
+  let chartHasAnimated = false;
+  let chartAnimRaf = null;
+  let pinnedPillar = null;
+  let hoveredPillar = null;
+
+  function polarPoint(idx, valuePct) {
+    const angleRad = ((-90 + idx * 60) * Math.PI) / 180;
+    const r = (RADAR_R * valuePct) / 100;
+    return {
+      x: RADAR_CX + r * Math.cos(angleRad),
+      y: RADAR_CY + r * Math.sin(angleRad)
+    };
+  }
+
+  function applyRadarValues(beforeArr, afterArr) {
+    if (!polyBefore || !polyAfter) return;
+    const ptsBefore = [];
+    const ptsAfter = [];
+
+    for (let i = 0; i < 6; i++) {
+      const pb = polarPoint(i, beforeArr[i]);
+      const pa = polarPoint(i, afterArr[i]);
+      ptsBefore.push(`${pb.x.toFixed(1)},${pb.y.toFixed(1)}`);
+      ptsAfter.push(`${pa.x.toFixed(1)},${pa.y.toFixed(1)}`);
+
+      if (dotsBefore[i]) {
+        dotsBefore[i].setAttribute('cx', pb.x.toFixed(1));
+        dotsBefore[i].setAttribute('cy', pb.y.toFixed(1));
+      }
+      if (dotsAfter[i]) {
+        dotsAfter[i].setAttribute('cx', pa.x.toFixed(1));
+        dotsAfter[i].setAttribute('cy', pa.y.toFixed(1));
+      }
+    }
+
+    polyBefore.setAttribute('points', ptsBefore.join(' '));
+    polyAfter.setAttribute('points', ptsAfter.join(' '));
+  }
+
+  function setFinalBarsState() {
+    barItems.forEach((item, i) => {
+      const d = competencyData[i];
+      const fillB = item.querySelector('.bar-fill-before');
+      const fillA = item.querySelector('.bar-fill-after');
+      if (fillB) fillB.style.width = `${d.before}%`;
+      if (fillA) fillA.style.width = `${d.after}%`;
+    });
+  }
+
+  function runCompetencyEntrance() {
+    if (chartHasAnimated || !chartCard) return;
+    chartHasAnimated = true;
+
+    if (prefersReducedMotion) {
+      applyRadarValues(
+        competencyData.map((d) => d.before),
+        competencyData.map((d) => d.after)
+      );
+      setFinalBarsState();
+      return;
+    }
+
+    // Start bars at 0 -> before, then smoothly expand after from before -> after
+    barItems.forEach((item, i) => {
+      const d = competencyData[i];
+      const fillB = item.querySelector('.bar-fill-before');
+      const fillA = item.querySelector('.bar-fill-after');
+      if (fillB) fillB.style.width = `${d.before}%`;
+      if (fillA) fillA.style.width = `${d.before}%`;
+    });
+
+    setTimeout(() => {
+      barItems.forEach((item, i) => {
+        const d = competencyData[i];
+        const fillA = item.querySelector('.bar-fill-after');
+        if (fillA) fillA.style.width = `${d.after}%`;
+      });
+    }, 180);
+
+    // Smooth SVG polygon bloom animation (cubic ease-out)
+    const duration = 920;
+    const tStart = performance.now();
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function step(now) {
+      const elapsed = now - tStart;
+      const pBefore = easeOutCubic(Math.min(1, elapsed / 520));
+      const pAfter = easeOutCubic(Math.min(1, Math.max(0, (elapsed - 130) / (duration - 130))));
+
+      const curBefore = competencyData.map((d) => d.before * pBefore);
+      const curAfter = competencyData.map((d, i) => curBefore[i] + (d.after - d.before) * pAfter);
+      applyRadarValues(curBefore, curAfter);
+
+      if (elapsed < duration) {
+        chartAnimRaf = requestAnimationFrame(step);
+      } else {
+        applyRadarValues(
+          competencyData.map((d) => d.before),
+          competencyData.map((d) => d.after)
+        );
+        chartAnimRaf = null;
+      }
+    }
+
+    if (chartAnimRaf) cancelAnimationFrame(chartAnimRaf);
+    chartAnimRaf = requestAnimationFrame(step);
+  }
+
+  function checkCompetencyChartInView() {
+    if (chartHasAnimated || !chartCard) return;
+    const section = chartCard.closest('.page-view');
+    if (section && !section.classList.contains('is-visible') && !document.body.classList.contains('show-all-views')) {
+      return;
+    }
+    const rect = chartCard.getBoundingClientRect();
+    const vh = window.innerHeight || 900;
+    if (rect.top < vh * 0.88 && rect.bottom > 40) {
+      runCompetencyEntrance();
+    }
+  }
+
+  function renderPillarHighlight() {
+    const activeIdx = hoveredPillar !== null ? hoveredPillar : pinnedPillar;
+
+    radarAxes.forEach((el, i) => el.classList.toggle('is-active', i === activeIdx));
+    radarLabels.forEach((el, i) => el.classList.toggle('is-active', i === activeIdx));
+    dotsAfter.forEach((el, i) => {
+      el.classList.toggle('is-active', i === activeIdx);
+      el.setAttribute('r', i === activeIdx ? '6.5' : '4.5');
+    });
+    dotsBefore.forEach((el, i) => {
+      el.setAttribute('r', i === activeIdx ? '5.2' : '3.5');
+    });
+    barItems.forEach((el, i) => {
+      el.classList.toggle('is-highlighted', i === activeIdx);
+      el.classList.toggle('is-pinned', i === pinnedPillar);
+    });
+
+    if (activeIdx === null || !radarTooltip || !radarSvg) {
+      if (activeRing) activeRing.setAttribute('opacity', '0');
+      if (radarTooltip) {
+        radarTooltip.classList.remove('is-visible');
+        radarTooltip.setAttribute('aria-hidden', 'true');
+      }
+      return;
+    }
+
+    const d = competencyData[activeIdx];
+    const delta = d.after - d.before;
+    const targetVal = layerState.after ? d.after : (layerState.before ? d.before : d.after);
+    const pt = polarPoint(activeIdx, targetVal);
+
+    if (activeRing) {
+      activeRing.setAttribute('cx', pt.x.toFixed(1));
+      activeRing.setAttribute('cy', pt.y.toFixed(1));
+      activeRing.setAttribute('opacity', (layerState.before || layerState.after) ? '1' : '0');
+    }
+
+    if (ttTitle) ttTitle.textContent = d.full;
+    if (ttBefore) ttBefore.textContent = `${d.before}%`;
+    if (ttAfter) ttAfter.textContent = `${d.after}%`;
+    if (ttDelta) ttDelta.textContent = `+${delta}%`;
+
+    // Position tooltip neatly in percentage coordinates relative to radar-svg-box
+    const xPct = Math.max(24, Math.min(76, (pt.x / 400) * 100));
+    const yPct = (pt.y / 340) * 100;
+    radarTooltip.style.left = `${xPct}%`;
+    radarTooltip.style.top = `${yPct}%`;
+    radarTooltip.classList.toggle('is-below', pt.y < 125);
+    radarTooltip.classList.add('is-visible');
+    radarTooltip.setAttribute('aria-hidden', 'false');
+  }
+
+  function bindPillarElement(el, idx) {
+    el.addEventListener('mouseenter', () => {
+      hoveredPillar = idx;
+      renderPillarHighlight();
+    });
+    el.addEventListener('mouseleave', () => {
+      if (hoveredPillar === idx) hoveredPillar = null;
+      renderPillarHighlight();
+    });
+    el.addEventListener('focus', () => {
+      hoveredPillar = idx;
+      renderPillarHighlight();
+    });
+    el.addEventListener('blur', () => {
+      if (hoveredPillar === idx) hoveredPillar = null;
+      renderPillarHighlight();
+    });
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pinnedPillar = pinnedPillar === idx ? null : idx;
+      renderPillarHighlight();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        pinnedPillar = pinnedPillar === idx ? null : idx;
+        renderPillarHighlight();
+      }
+    });
+  }
+
+  if (chartCard) {
+    // Initialize hit targets, labels, and bars with synchronized events
+    radarHits.forEach((el) => bindPillarElement(el, Number(el.dataset.pillar)));
+    radarLabels.forEach((el) => bindPillarElement(el, Number(el.dataset.pillar)));
+    barItems.forEach((el) => bindPillarElement(el, Number(el.dataset.pillar)));
+
+    // Unpin when clicking blank area inside the chart card
+    chartCard.addEventListener('click', () => {
+      if (pinnedPillar !== null) {
+        pinnedPillar = null;
+        renderPillarHighlight();
+      }
+    });
+
+    // Layer toggle buttons ("Trước học phần" / "Sau học phần")
+    toggleBtns.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const layer = btn.dataset.radarLayer;
+        layerState[layer] = !layerState[layer];
+        btn.classList.toggle('is-on', layerState[layer]);
+        btn.setAttribute('aria-pressed', String(layerState[layer]));
+
+        if (layer === 'before') {
+          if (layerBeforeEl) layerBeforeEl.classList.toggle('is-hidden', !layerState.before);
+          if (barsContainer) barsContainer.classList.toggle('hide-before', !layerState.before);
+        } else if (layer === 'after') {
+          if (layerAfterEl) layerAfterEl.classList.toggle('is-hidden', !layerState.after);
+          if (barsContainer) barsContainer.classList.toggle('hide-after', !layerState.after);
+        }
+        renderPillarHighlight();
+      });
+    });
+
+    // Trigger smooth animation when scrolling to the chart
+    if ('IntersectionObserver' in window) {
+      const chartObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            runCompetencyEntrance();
+            chartObserver.disconnect();
+          }
+        });
+      }, { threshold: 0.22 });
+      chartObserver.observe(chartCard);
+    } else {
+      runCompetencyEntrance();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     5. 6 Real PDF Files + 60 FPS Background Web Worker PDF.js Reader
      ------------------------------------------------------------------------ */
   const pdfFiles = {
     1: {
-      code: 'Bài 1 – Bài tập 1 của mục 1.4',
+      code: 'BÀI 01 · Mục 1.4',
       title: 'Thao tác cơ bản với tệp tin và thư mục',
-      filename: 'Bài 1- Bài Tập 1 của mục 1.4 Thao tác cơ bản với tệp tin và thư mục.pdf',
+      filename: 'Bài 1 – Thao tác cơ bản với tệp tin và thư mục',
       downloadName: 'Bai_1_Muc_1.4_Tran_Hoang_Viet.pdf',
       localPath: 'pdfs/bai1.pdf',
       pageCount: 10
     },
     2: {
-      code: 'Bài 2 – Bài tập 2 của mục 2.4',
+      code: 'BÀI 02 · Mục 2.4',
       title: 'Tìm kiếm và đánh giá thông tin học thuật',
-      filename: 'Bài 2- Bài Tập 2 của mục 2.4 Tìm kiếm và đánh giá thông tin học thuật.pdf',
+      filename: 'Bài 2 – Tìm kiếm và đánh giá thông tin học thuật',
       downloadName: 'Bai_2_Muc_2.4_Tran_Hoang_Viet.pdf',
       localPath: 'pdfs/bai2.pdf',
       pageCount: 4
     },
     3: {
-      code: 'Bài 3 – Bài tập 2 của mục 3.4',
+      code: 'BÀI 03 · Mục 3.4',
       title: 'Viết Prompt hiệu quả cho các tác vụ học tập',
-      filename: 'Bài 3- Bài Tập 2 của mục 3.4 Viết Prompt hiệu quả cho các tác vụ học tập.pdf',
+      filename: 'Bài 3 – Viết Prompt hiệu quả cho các tác vụ học tập',
       downloadName: 'Bai_3_Muc_3.4_Tran_Hoang_Viet.pdf',
       localPath: 'pdfs/bai3.pdf',
       pageCount: 46
     },
     4: {
-      code: 'Bài 4 – Bài tập 3 của mục 4.4',
+      code: 'BÀI 04 · Mục 4.4',
       title: 'Sử dụng công cụ hợp tác trực tuyến cho dự án nhóm',
-      filename: 'Bài 4- Bài Tập 3 của mục 4.4 Sử dụng công cụ hợp tác trực tuyến cho dự án nhóm.pdf',
+      filename: 'Bài 4 – Sử dụng công cụ hợp tác trực tuyến cho dự án nhóm',
       downloadName: 'Bai_4_Muc_4.4_Tran_Hoang_Viet.pdf',
       localPath: 'pdfs/bai4.pdf',
       pageCount: 13
     },
     5: {
-      code: 'Bài 5 – Bài tập 2 của mục 5.4',
+      code: 'BÀI 05 · Mục 5.4',
       title: 'Sử dụng AI tạo sinh để hỗ trợ sáng tạo nội dung',
-      filename: 'Bài 5- Bài tập 2 của mục 5.4 Sử dụng AI tạo sinh để hỗ trợ sáng tạo nội dung.pdf',
+      filename: 'Bài 5 – Sử dụng AI tạo sinh để hỗ trợ sáng tạo nội dung',
       downloadName: 'Bai_5_Muc_5.4_Tran_Hoang_Viet.pdf',
       localPath: 'pdfs/bai5.pdf',
       pageCount: 20
     },
     6: {
-      code: 'Bài 6 – Bài tập 4 của mục 6.4',
+      code: 'BÀI 06 · Mục 6.4',
       title: 'Sử dụng AI có trách nhiệm trong học tập và nghiên cứu',
-      filename: 'Bài 6- Bài tập 4 của mục 6.4 Sử dụng AI có trách nhiệm trong học tập và nghiên cứu.pdf',
+      filename: 'Bài 6 – Sử dụng AI có trách nhiệm trong học tập và nghiên cứu',
       downloadName: 'Bai_6_Muc_6.4_Tran_Hoang_Viet.pdf',
       localPath: 'pdfs/bai6.pdf',
       pageCount: 10
     }
   };
 
-  // Lazy background Web Worker setup (runs PDF parsing off the UI thread!)
-  let pdfWorkerInitialized = false;
-  function ensurePdfWorker() {
-    if (pdfWorkerInitialized || !window.pdfjsLib) return;
-    pdfWorkerInitialized = true;
+  let pdfWorkerReadyPromise = null;
 
-    const workerSrcEl = document.getElementById('pdfjs-worker-src');
-    if (!workerSrcEl) return;
-
-    // Preferred: real background Web Worker via Blob URL (0ms main-thread block!)
-    if (typeof Worker !== 'undefined') {
-      try {
-        const blob = new Blob([workerSrcEl.textContent], { type: 'application/javascript' });
-        const workerUrl = URL.createObjectURL(blob);
-        const bgWorker = new Worker(workerUrl);
-        window.pdfjsLib.GlobalWorkerOptions.workerPort = bgWorker;
-        return;
-      } catch (_) {
-        // Fallback below if CSP/sandbox disallows Blob Workers
-      }
+  function loadFallbackMainThreadWorker() {
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerPort = null;
     }
-
-    // Fallback: evaluate worker source once so PDF.js fake worker works cleanly
-    if (!window.pdfjsWorker) {
-      try {
-        const sc = document.createElement('script');
-        sc.textContent = workerSrcEl.textContent;
-        document.head.appendChild(sc);
-      } catch (_) {}
+    if (window.pdfjsWorker && window.pdfjsWorker.WorkerMessageHandler) return true;
+    const workerSrcEl = document.getElementById('pdfjs-worker-src');
+    if (!workerSrcEl || !workerSrcEl.textContent) return false;
+    try {
+      const sc = document.createElement('script');
+      sc.textContent = workerSrcEl.textContent;
+      document.head.appendChild(sc);
+      sc.remove();
+      return Boolean(window.pdfjsWorker && window.pdfjsWorker.WorkerMessageHandler);
+    } catch (_) {
+      return false;
     }
   }
 
-  // Cache decoded Uint8Array + Blob URL per assignment
+  function probeBlobWorkerSupport() {
+    return new Promise((resolve) => {
+      if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
+        resolve(false);
+        return;
+      }
+      let settled = false;
+      let probeUrl = null;
+      let probe = null;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        if (probe) { try { probe.terminate(); } catch (_) {} }
+        if (probeUrl) { try { URL.revokeObjectURL(probeUrl); } catch (_) {} }
+        resolve(ok);
+      };
+      const timer = setTimeout(() => done(false), 220);
+      try {
+        probeUrl = URL.createObjectURL(
+          new Blob(['self.postMessage("ok");'], { type: 'application/javascript' })
+        );
+        probe = new Worker(probeUrl);
+        probe.onmessage = (e) => {
+          clearTimeout(timer);
+          done(e && e.data === 'ok');
+        };
+        probe.onerror = () => {
+          clearTimeout(timer);
+          done(false);
+        };
+      } catch (_) {
+        clearTimeout(timer);
+        done(false);
+      }
+    });
+  }
+
+  function ensurePdfWorker() {
+    if (pdfWorkerReadyPromise) return pdfWorkerReadyPromise;
+    pdfWorkerReadyPromise = (async () => {
+      if (!window.pdfjsLib) return;
+      const workerSrcEl = document.getElementById('pdfjs-worker-src');
+      if (!workerSrcEl) return;
+
+      const canUseBgWorker = await probeBlobWorkerSupport();
+      if (canUseBgWorker) {
+        try {
+          const blob = new Blob([workerSrcEl.textContent], { type: 'application/javascript' });
+          const workerUrl = URL.createObjectURL(blob);
+          const bgWorker = new Worker(workerUrl);
+          bgWorker.addEventListener('error', () => {
+            loadFallbackMainThreadWorker();
+          });
+          window.pdfjsLib.GlobalWorkerOptions.workerPort = bgWorker;
+          return;
+        } catch (_) {}
+      }
+
+      // CSP / sandboxed iframe / restricted origin -> instant clean main-thread fallback
+      loadFallbackMainThreadWorker();
+    })();
+    return pdfWorkerReadyPromise;
+  }
+
   const pdfCache = {};
 
   async function base64ToUint8ArrayFast(b64) {
-    // Fast native C++ decoding via data URL fetch (avoids blocking main thread loop)
     try {
       const res = await fetch('data:application/pdf;base64,' + b64);
       return new Uint8Array(await res.arrayBuffer());
@@ -203,7 +691,7 @@
     if (pdfCache[key]) return pdfCache[key];
 
     const item = pdfFiles[key];
-    if (!item) throw new Error('Không tìm thấy bài tập PDF #' + key);
+    if (!item) throw new Error('Không tìm thấy tài liệu #' + key);
 
     let bytes = null;
     const b64El = document.getElementById('pdf-b64-' + key);
@@ -260,7 +748,6 @@
     }
   }
 
-  // Modal Elements
   const pdfModalOverlay = document.getElementById('pdf-modal-overlay');
   const pdfModal = document.getElementById('pdf-modal');
   const pdfModalKicker = document.getElementById('pdf-modal-kicker');
@@ -286,16 +773,16 @@
   let activeMode = 'pages';
   let zoomLevel = 1;
 
-  // Serial render loop & scroll settle state
   let isRenderLoopRunning = false;
   let renderPending = false;
   let currentRenderTask = null;
   let scrollSettleTimer = null;
   let zoomRerenderTimer = null;
+  let closeCleanupTimer = null;
   let isUserScrolling = false;
 
-  const KEEP_CANVAS_RADIUS = 5;  // Unload GPU canvases farther than ±5 pages from center
-  const RENDER_WINDOW_RADIUS = 2; // Pre-render current page + 2 neighbors each side
+  const KEEP_CANVAS_RADIUS = 5;
+  const RENDER_WINDOW_RADIUS = 2;
 
   function applyZoomCss() {
     if (pdfPagesList) pdfPagesList.style.setProperty('--pdf-zoom', String(zoomLevel));
@@ -332,14 +819,8 @@
   function cleanupActivePdfRender() {
     activeRenderToken++;
     cancelInFlightTask();
-    if (scrollSettleTimer) {
-      clearTimeout(scrollSettleTimer);
-      scrollSettleTimer = null;
-    }
-    if (zoomRerenderTimer) {
-      clearTimeout(zoomRerenderTimer);
-      zoomRerenderTimer = null;
-    }
+    if (scrollSettleTimer) { clearTimeout(scrollSettleTimer); scrollSettleTimer = null; }
+    if (zoomRerenderTimer) { clearTimeout(zoomRerenderTimer); zoomRerenderTimer = null; }
     isUserScrolling = false;
     activeSheets.forEach((s) => {
       const c = s.querySelector('canvas.pdf-page-canvas');
@@ -381,7 +862,6 @@
 
   function pickNextPageToRender(centerIdx) {
     const zoomStr = String(zoomLevel);
-    // Priority order: center, +1, -1, +2, -2
     const offsets = [0];
     for (let d = 1; d <= RENDER_WINDOW_RADIUS; d++) {
       offsets.push(d, -d);
@@ -416,7 +896,6 @@
       const targetCssWidth = Math.min(scrollW, 840) * targetZoom;
       const baseVp = page.getViewport({ scale: 1 });
       const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
-      // Cap canvas pixel width to keep text razor-sharp while preventing giant GPU texture stalls
       const maxPixelWidth = Math.round(1600 * Math.max(1, targetZoom));
       const desiredPixelWidth = Math.min(targetCssWidth * dpr, maxPixelWidth);
       const renderScale = Math.max(0.5, desiredPixelWidth / baseVp.width);
@@ -442,7 +921,6 @@
         return;
       }
 
-      // Swap freshly painted canvas into DOM in 1 atomic operation (zero flicker!)
       const oldCanvas = sheetEl.querySelector('canvas.pdf-page-canvas');
       if (oldCanvas) {
         oldCanvas.width = 0;
@@ -481,7 +959,6 @@
         if (nextIdx === -1) break;
 
         await renderSingleCanvasPage(activePdfDoc, nextIdx, token);
-        // Yield 1 animation frame so scroll / clicks always respond immediately at 60 FPS
         await nextFrame();
 
         if (token !== activeRenderToken) break;
@@ -507,12 +984,40 @@
     }, { passive: true });
   }
 
+  async function openPdfDocumentWithFallback(bytes) {
+    await ensurePdfWorker();
+
+    async function tryGetDoc(timeoutMs) {
+      const loadingTask = window.pdfjsLib.getDocument({
+        data: bytes.slice(0),
+        verbosity: 0
+      });
+      if (!timeoutMs) return loadingTask.promise;
+      return Promise.race([
+        loadingTask.promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('WORKER_TIMEOUT')), timeoutMs))
+      ]);
+    }
+
+    const usedBgWorker = Boolean(window.pdfjsLib.GlobalWorkerOptions.workerPort);
+    try {
+      return await tryGetDoc(usedBgWorker ? 4000 : 0);
+    } catch (err) {
+      if (usedBgWorker) {
+        // Worker stalled or blocked -> switch seamlessly to main-thread worker and retry once
+        loadFallbackMainThreadWorker();
+        return await tryGetDoc(0);
+      }
+      throw err;
+    }
+  }
+
   async function renderPdfPagesVector(num, item, asset) {
     if (!pdfPagesList) return;
     cleanupActivePdfRender();
     const token = activeRenderToken;
 
-    pdfPagesList.innerHTML = '<div class="pdf-viewer-status">Đang mở tài liệu PDF…</div>';
+    pdfPagesList.innerHTML = '<div class="pdf-viewer-status">Đang mở tài liệu…</div>';
     if (pdfPagesScroll) pdfPagesScroll.scrollTop = 0;
 
     if (!window.pdfjsLib) {
@@ -520,14 +1025,8 @@
       return;
     }
 
-    ensurePdfWorker();
-
     try {
-      const loadingTask = window.pdfjsLib.getDocument({
-        data: asset.bytes.slice(0),
-        verbosity: 0
-      });
-      const pdfDoc = await loadingTask.promise;
+      const pdfDoc = await openPdfDocumentWithFallback(asset.bytes);
       if (token !== activeRenderToken) {
         try { pdfDoc.destroy(); } catch (_) {}
         return;
@@ -569,7 +1068,6 @@
       pdfPagesList.appendChild(frag);
       activeSheets = sheets;
 
-      // Kick off non-blocking serial priority render loop
       pumpRenderQueue(token);
     } catch (_) {
       if (token !== activeRenderToken) return;
@@ -614,6 +1112,11 @@
     const item = pdfFiles[String(num)];
     if (!item || !pdfModalOverlay) return;
 
+    if (closeCleanupTimer) {
+      clearTimeout(closeCleanupTimer);
+      closeCleanupTimer = null;
+    }
+
     activePdfNum = String(num);
     activeMode = 'pages';
     zoomLevel = 1;
@@ -635,7 +1138,6 @@
     if (pdfZoomGroup) pdfZoomGroup.style.display = 'inline-flex';
     pdfModeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.pdfMode === 'pages'));
 
-    // Let the modal paint its open animation frame before decoding heavy Base64
     await nextFrame();
 
     try {
@@ -652,7 +1154,7 @@
       await renderPdfPagesVector(num, item, asset);
     } catch (err) {
       if (pdfPagesList) {
-        pdfPagesList.innerHTML = `<div class="pdf-viewer-status">Không thể nạp tệp PDF (${err.message}).</div>`;
+        pdfPagesList.innerHTML = `<div class="pdf-viewer-status">Không thể nạp tài liệu (${err.message}).</div>`;
       }
     }
   }
@@ -660,11 +1162,16 @@
   function closePdfModal() {
     if (!pdfModalOverlay) return;
     activePdfNum = null;
-    cleanupActivePdfRender();
     pdfModalOverlay.classList.remove('is-open');
     pdfModalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
-    if (pdfLiveIframe) pdfLiveIframe.setAttribute('src', 'about:blank');
+
+    // Let smooth fade-out transition complete before tearing down canvases
+    closeCleanupTimer = setTimeout(() => {
+      cleanupActivePdfRender();
+      if (pdfLiveIframe) pdfLiveIframe.setAttribute('src', 'about:blank');
+      closeCleanupTimer = null;
+    }, 240);
   }
 
   pdfModeBtns.forEach((btn) => {
@@ -693,15 +1200,6 @@
     });
   }
 
-  // Real Blob PDF download & open handlers
-  document.querySelectorAll('[data-download-pdf]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      triggerPdfDownload(link.dataset.downloadPdf);
-    });
-  });
-
   if (pdfDownloadLink) {
     pdfDownloadLink.addEventListener('click', (e) => {
       if (!activePdfNum) return;
@@ -726,15 +1224,24 @@
     });
   }
 
-  document.querySelectorAll('[data-open-pdf]').forEach((trigger) => {
-    trigger.addEventListener('click', (e) => {
+  // Open modal from Project Cards or their "Xem tài liệu" button (single clean trigger + ripple)
+  document.querySelectorAll('.pdf-card[data-open-pdf]').forEach((card) => {
+    const num = card.dataset.openPdf;
+    const btn = card.querySelector('.pdf-btn-view');
+
+    card.addEventListener('click', (e) => {
       if (e.target.closest('a')) return;
-      openPdfModal(trigger.dataset.openPdf);
+      if (btn && !e.target.closest('.pdf-btn-view')) {
+        spawnRipple(btn);
+      }
+      openPdfModal(num);
     });
-    trigger.addEventListener('keydown', (e) => {
+
+    card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        openPdfModal(trigger.dataset.openPdf);
+        if (btn) spawnRipple(btn);
+        openPdfModal(num);
       }
     });
   });
@@ -753,4 +1260,7 @@
       closePdfModal();
     }
   });
+
+  // Boot scroll reveal on initial paint
+  initScrollReveal();
 })();

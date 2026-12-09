@@ -1161,25 +1161,31 @@ p {
   display: block;
 }
 
-/* Modal Document Viewer Overlay & A4 Paper Sheet */
+/* Modal Document Viewer Overlay & Smooth Open/Close Transition */
 .pdf-modal-overlay {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(16, 24, 20, 0.68);
-  display: none;
+  background: rgba(16, 24, 20, 0.66);
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 220ms ease, visibility 220ms ease;
 }
 
 .pdf-modal-overlay.is-open {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .pdf-modal {
   width: 95vw;
-  max-width: 1020px;
+  max-width: 1040px;
   height: 90vh;
   background: #FFFFFF;
   border-radius: 14px;
@@ -1187,12 +1193,14 @@ p {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: modalPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  transform: translateY(14px) scale(0.975);
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 210ms ease;
 }
 
-@keyframes modalPop {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+.pdf-modal-overlay.is-open .pdf-modal {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
 .pdf-modal-topbar {
@@ -2733,6 +2741,664 @@ tr:last-child td {
 }
 
 /* ==========================================================================
+   Task SVG Icons, Roadmap Accordion (Trang chủ), Minimalist 6 Project Cards
+   & Ripple Button, Interactive Radar + Bars, and Scroll-Reveal Micro-UX
+   ========================================================================== */
+
+/* Unified Minimalist Task SVG Icons */
+.task-icon-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--accent-primary-soft);
+  border: 1px solid rgba(27, 77, 62, 0.14);
+  color: var(--accent-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.task-icon-badge svg {
+  width: 19px;
+  height: 19px;
+}
+
+.task-icon-badge.task-icon-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+}
+
+.task-icon-badge.task-icon-lg svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* 1. Home Roadmap Accordion (6 compact expandable bars, summary-only) */
+.roadmap-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.roadmap-acc-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.roadmap-acc-item:hover {
+  border-color: rgba(27, 77, 62, 0.28);
+  border-left-color: var(--accent-secondary);
+  box-shadow: var(--shadow-md);
+}
+
+.roadmap-acc-item.is-open {
+  border-color: rgba(27, 77, 62, 0.35);
+  border-left-color: var(--accent-primary);
+  background: #FFFDF9;
+  box-shadow: var(--shadow-md);
+}
+
+.roadmap-acc-trigger {
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink-primary);
+}
+
+.roadmap-acc-trigger:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.roadmap-acc-item.is-open .task-icon-badge,
+.roadmap-acc-item:hover .task-icon-badge {
+  background: #DFECE6;
+  border-color: rgba(27, 77, 62, 0.28);
+  transform: scale(1.05);
+}
+
+.roadmap-acc-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.roadmap-acc-num {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-primary);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.roadmap-acc-sep {
+  color: var(--accent-secondary);
+  font-weight: 600;
+}
+
+.roadmap-acc-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.4;
+}
+
+.roadmap-acc-chevron {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  background: var(--bg-subtle);
+  flex-shrink: 0;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease, color 200ms ease;
+}
+
+.roadmap-acc-chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+.roadmap-acc-item.is-open .roadmap-acc-chevron {
+  transform: rotate(180deg);
+  background: var(--accent-primary);
+  color: var(--ink-on-dark);
+}
+
+.roadmap-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+}
+
+.roadmap-acc-item.is-open .roadmap-acc-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.roadmap-acc-inner {
+  overflow: hidden;
+}
+
+.roadmap-acc-inner p {
+  margin: 0;
+  padding: 2px 22px 16px 68px;
+  font-size: 0.89rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+/* 2 & 3. Clean Project Header & Minimalist 6 Project Cards + Ripple Button */
+.pdf-hub-header {
+  margin-bottom: 28px;
+}
+
+.pdf-hub-lead {
+  font-size: 0.98rem;
+  color: var(--ink-secondary);
+  margin: 4px 0 0;
+  max-width: 640px;
+}
+
+.pdf-card {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 24px 22px;
+  gap: 14px;
+}
+
+.pdf-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pdf-card:hover::before,
+.pdf-card:focus-within::before {
+  transform: scaleX(1);
+}
+
+.pdf-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 18px 36px -14px rgba(27, 77, 62, 0.18), 0 4px 12px -4px rgba(24, 26, 24, 0.06);
+  border-color: rgba(27, 77, 62, 0.36);
+}
+
+.pdf-card:hover .task-icon-badge {
+  background: #DFECE6;
+  border-color: rgba(27, 77, 62, 0.3);
+  transform: translateY(-2px) scale(1.04);
+}
+
+.pdf-card-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--accent-secondary-soft);
+  color: var(--accent-secondary);
+  border: 1px solid rgba(154, 107, 47, 0.22);
+}
+
+.pdf-card-title {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.pdf-card-desc {
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.pdf-card-footer {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.ripple-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.pdf-btn-view.ripple-btn {
+  width: 100%;
+  background: var(--accent-primary-soft);
+  border: 1px solid rgba(27, 77, 62, 0.26);
+  color: var(--accent-primary);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 190ms ease, color 190ms ease, border-color 190ms ease, transform 120ms ease, box-shadow 190ms ease;
+}
+
+.pdf-card:hover .pdf-btn-view.ripple-btn,
+.pdf-btn-view.ripple-btn:hover {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--ink-on-dark);
+  box-shadow: 0 6px 16px -6px rgba(27, 77, 62, 0.45);
+}
+
+.pdf-btn-view.ripple-btn:active {
+  transform: scale(0.975);
+}
+
+.btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(251, 249, 245, 0.48);
+  transform: scale(0);
+  pointer-events: none;
+  animation: btnRippleAnim 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes btnRippleAnim {
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* 4. Interactive Synchronized Radar Chart + 6 Progress Bars */
+.competency-hint {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.radar-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.radar-svg-box {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
+}
+
+#competency-radar-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  user-select: none;
+}
+
+.radar-layer {
+  transition: opacity 280ms ease;
+}
+
+.radar-layer.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.radar-axis {
+  transition: stroke 200ms ease, stroke-width 200ms ease;
+}
+
+.radar-axis.is-active {
+  stroke: var(--accent-secondary);
+  stroke-width: 2;
+}
+
+.radar-dot-after,
+.radar-dot-before {
+  transition: r 180ms ease, fill 180ms ease;
+}
+
+.radar-dot-after.is-active {
+  fill: var(--accent-secondary);
+}
+
+.radar-hit {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.radar-label {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--ink-secondary);
+  cursor: pointer;
+  transition: fill 180ms ease, font-weight 180ms ease;
+}
+
+.radar-label:hover,
+.radar-label.is-active {
+  fill: var(--accent-primary);
+  font-weight: 700;
+}
+
+#radar-active-ring {
+  pointer-events: none;
+  transition: opacity 180ms ease, cx 180ms cubic-bezier(0.22, 1, 0.36, 1), cy 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Floating Interactive Tooltip */
+.radar-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 25;
+  width: 205px;
+  background: #FFFFFF;
+  border: 1px solid rgba(27, 77, 62, 0.32);
+  border-top: 3px solid var(--accent-primary);
+  border-radius: 10px;
+  padding: 11px 13px;
+  box-shadow: 0 14px 32px -10px rgba(24, 26, 24, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 14px)) scale(0.95);
+  transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.radar-tooltip.is-visible {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 14px)) scale(1);
+}
+
+.radar-tooltip.is-below {
+  transform: translate(-50%, 16px) scale(0.95);
+}
+
+.radar-tooltip.is-below.is-visible {
+  transform: translate(-50%, 16px) scale(1);
+}
+
+.radar-tt-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 7px;
+  line-height: 1.35;
+}
+
+.radar-tt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+  margin-bottom: 4px;
+}
+
+.radar-tt-row strong {
+  font-family: var(--font-mono);
+  color: var(--ink-primary);
+}
+
+.tt-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.tt-dot-before {
+  background: var(--accent-secondary);
+}
+
+.tt-dot-after {
+  background: var(--accent-primary);
+}
+
+.radar-tt-growth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.radar-tt-badge {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.76rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+/* Interactive Legend Toggle Buttons */
+.radar-legend-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.radar-toggle-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.radar-toggle-btn:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-subtle);
+}
+
+.radar-toggle-btn:not(.is-on) {
+  opacity: 0.48;
+  color: var(--ink-muted);
+  border-style: dashed;
+  text-decoration: line-through;
+}
+
+.legend-swatch {
+  width: 14px;
+  height: 4px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.swatch-before {
+  background: var(--accent-secondary);
+  border-bottom: 2px dashed var(--accent-secondary);
+}
+
+.swatch-after {
+  background: var(--accent-primary);
+}
+
+/* Interactive Synchronized Progress Bars */
+.competency-bars {
+  gap: 8px;
+}
+
+.comp-bar-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.comp-bar-item:hover,
+.comp-bar-item:focus-visible,
+.comp-bar-item.is-highlighted {
+  background: var(--accent-primary-soft);
+  border-color: rgba(27, 77, 62, 0.28);
+  transform: translateX(3px);
+  outline: none;
+}
+
+.comp-bar-item.is-pinned {
+  box-shadow: 0 4px 14px -6px rgba(27, 77, 62, 0.28);
+  border-color: var(--accent-primary);
+}
+
+.bar-item-head {
+  gap: 10px;
+  align-items: center;
+}
+
+.bar-item-name {
+  color: var(--ink-primary);
+  font-weight: 500;
+  transition: color 180ms ease;
+}
+
+.comp-bar-item.is-highlighted .bar-item-name {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.bar-item-scores {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.score-nums {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.score-delta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(27, 77, 62, 0.11);
+  color: var(--accent-primary);
+}
+
+.bar-fill-before {
+  background: #C4934E;
+  transition: width 780ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+}
+
+.bar-fill-after {
+  background: var(--accent-primary);
+  transition: width 920ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+}
+
+.competency-bars.hide-before .bar-fill-before {
+  opacity: 0;
+}
+
+.competency-bars.hide-after .bar-fill-after {
+  opacity: 0;
+}
+
+/* 5. Scroll Reveal Micro-interactions */
+.reveal-item {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-item.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 680px) {
+  .roadmap-acc-trigger {
+    padding: 13px 14px;
+    gap: 11px;
+  }
+
+  .roadmap-acc-inner p {
+    padding: 2px 16px 14px 16px;
+  }
+
+  .radar-tooltip {
+    width: 185px;
+    padding: 9px 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-item,
+  .roadmap-acc-panel,
+  .roadmap-acc-chevron,
+  .pdf-modal-overlay,
+  .pdf-modal,
+  .bar-fill-before,
+  .bar-fill-after,
+  .radar-tooltip {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .reveal-item {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
    Print / Export PDF Stylesheet (Đáp ứng Mục VI: Lưu file dự án dạng PDF)
    ========================================================================== */
 @media print {
@@ -2754,8 +3420,19 @@ tr:last-child td {
   .gdocs-embed-wrap,
   .pdf-modal-overlay,
   .pdf-card-footer,
+  .radar-tooltip,
   .no-print {
     display: none !important;
+  }
+
+  .reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .roadmap-acc-panel {
+    grid-template-rows: 1fr !important;
+    opacity: 1 !important;
   }
 
   .pdf-print-url {
@@ -2774,6 +3451,8 @@ tr:last-child td {
 
   .project-article,
   .card,
+  .pdf-card,
+  .roadmap-acc-item,
   .os-window {
     box-shadow: none !important;
     break-inside: avoid-page;
