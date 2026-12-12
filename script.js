@@ -1,7 +1,8 @@
 /* ==========================================================================
    Portfolio Kỹ Thuật Số — Trần Hoàng Việt (VNU-USSH | VNU_QHX16)
-   Navigation, Roadmap Accordion, Ripple UX, Synchronized Interactive Radar
-   & Bars Chart, Scroll Reveal, and 60 FPS Web Worker PDF.js Reader
+   Hacos-inspired Ambient Grid & Spotlight FX, Discord Rail Scroll-Spy,
+   Composer Typewriter, Roadmap Accordion, Ripple UX, Synchronized Interactive
+   Radar & Bars Chart, and 60 FPS CSP-Safe Web Worker PDF.js Reader
    ========================================================================== */
 
 (function () {
@@ -9,32 +10,264 @@
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer =
+    window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const cpuCores = typeof navigator.hardwareConcurrency === 'number' ? navigator.hardwareConcurrency : 8;
+  const memGb = typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : 8;
+  const isLowEndDevice = prefersReducedMotion || !finePointer || cpuCores <= 2 || memGb <= 2;
+
+  const rootEl = document.documentElement;
+  if (isLowEndDevice) {
+    rootEl.classList.add('perf-lite');
+  }
 
   /* ------------------------------------------------------------------------
-     1. Page Navigation & Scroll Reveal
+     1. Ambient Cursor Aura, Hero Floating PDF Parallax & Card Spotlight FX
      ------------------------------------------------------------------------ */
-  const navBtns = document.querySelectorAll('[data-view-target]');
-  const pageViews = document.querySelectorAll('.page-view');
-  const mainNav = document.getElementById('main-nav');
+  const heroStageEl = document.getElementById('top');
+  let mouseX = window.innerWidth * 0.5;
+  let mouseY = window.innerHeight * 0.3;
+  let pointerRaf = null;
+
+  function updateAmbientPointer() {
+    pointerRaf = null;
+    rootEl.style.setProperty('--mx', `${mouseX}px`);
+    rootEl.style.setProperty('--my', `${mouseY}px`);
+
+    // Hacos-style inverse depth parallax for 6 floating PDF cards in Hero
+    if (heroStageEl && (window.scrollY || 0) < window.innerHeight * 1.15) {
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
+      const hx = Math.max(-1, Math.min(1, (mouseX / vw) * 2 - 1));
+      const hy = Math.max(-1, Math.min(1, (mouseY / vh) * 2 - 1));
+      heroStageEl.style.setProperty('--hx', hx.toFixed(4));
+      heroStageEl.style.setProperty('--hy', hy.toFixed(4));
+    }
+  }
+
+  if (finePointer && !isLowEndDevice) {
+    window.addEventListener('pointermove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      if (!pointerRaf) {
+        pointerRaf = requestAnimationFrame(updateAmbientPointer);
+      }
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      if (heroStageEl) {
+        heroStageEl.style.setProperty('--hx', '0');
+        heroStageEl.style.setProperty('--hy', '0');
+      }
+    });
+
+    // rAF-throttled spotlight radial glow with cached rect (zero layout thrash on pointermove)
+    document.querySelectorAll('.spot').forEach((card) => {
+      let cachedRect = null;
+      let spotRaf = null;
+      let sx = 0;
+      let sy = 0;
+
+      card.addEventListener('pointerenter', () => {
+        cachedRect = card.getBoundingClientRect();
+      }, { passive: true });
+
+      card.addEventListener('pointerleave', () => {
+        cachedRect = null;
+      }, { passive: true });
+
+      card.addEventListener('pointermove', (e) => {
+        if (!cachedRect) cachedRect = card.getBoundingClientRect();
+        sx = e.clientX - cachedRect.left;
+        sy = e.clientY - cachedRect.top;
+        if (!spotRaf) {
+          spotRaf = requestAnimationFrame(() => {
+            spotRaf = null;
+            card.style.setProperty('--sx', `${sx.toFixed(1)}px`);
+            card.style.setProperty('--sy', `${sy.toFixed(1)}px`);
+          });
+        }
+      }, { passive: true });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     3. Navigation, Mobile Discord Drawer, Scroll-Spy & Progress Ring
+     ------------------------------------------------------------------------ */
+  const scrollProgressEl = document.getElementById('scroll-progress');
+  const bttBtn = document.getElementById('back-to-top');
+  const bttRingFill = document.getElementById('btt-ring-fill');
+  const BTT_CIRC = 122.52;
+
+  const railLinks = Array.from(document.querySelectorAll('[data-nav-section]'));
+  const trackedSectionIds = ['top', 'gioi-thieu', 'du-an', 'tong-ket', 'ho-so'];
+  const trackedSections = trackedSectionIds
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
+
   const mobileToggle = document.getElementById('mobile-menu-toggle');
-  const viewAllBtn = document.getElementById('btn-toggle-all');
-  const printBtn = document.getElementById('btn-export-pdf');
-  const projectPills = document.querySelectorAll('.proj-pill');
+  const mobileOverlay = document.getElementById('mobile-drawer-overlay');
+  const mobileClose = document.getElementById('mobile-drawer-close');
 
-  let isShowingAll = false;
+  function setDrawerOpen(open) {
+    if (!mobileOverlay) return;
+    mobileOverlay.classList.toggle('is-open', open);
+    mobileOverlay.setAttribute('aria-hidden', String(!open));
+    if (mobileToggle) mobileToggle.setAttribute('aria-expanded', String(open));
+  }
 
-  // Scroll reveal observer
+  if (mobileToggle) {
+    mobileToggle.addEventListener('click', () => {
+      const isOpen = mobileOverlay && mobileOverlay.classList.contains('is-open');
+      setDrawerOpen(!isOpen);
+    });
+  }
+  if (mobileClose) mobileClose.addEventListener('click', () => setDrawerOpen(false));
+  if (mobileOverlay) {
+    mobileOverlay.addEventListener('click', (e) => {
+      if (e.target === mobileOverlay) setDrawerOpen(false);
+    });
+  }
+
+  function smoothJumpTo(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+    setDrawerOpen(false);
+  }
+
+  document.querySelectorAll('[data-scroll-target]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      if (el.tagName === 'A') e.preventDefault();
+      smoothJumpTo(el.dataset.scrollTarget);
+    });
+  });
+
+  document.querySelectorAll('.drawer-link, .rail-btn').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const secId = link.dataset.navSection;
+      if (secId) {
+        e.preventDefault();
+        smoothJumpTo(secId);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-print-trigger]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setDrawerOpen(false);
+      window.print();
+    });
+  });
+
+  if (bttBtn) {
+    bttBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    });
+  }
+
+  // One-click clipboard copy for Contact Card (Gmail / Zalo)
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    let resetTimer = null;
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copy || '';
+      if (!text) return;
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (_) {}
+      }
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          copied = true;
+        } catch (_) {}
+      }
+      if (copied) {
+        btn.classList.add('is-copied');
+        const origTitle = btn.getAttribute('title') || '';
+        btn.setAttribute('title', 'Đã sao chép!');
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          btn.classList.remove('is-copied');
+          if (origTitle) btn.setAttribute('title', origTitle);
+        }, 1800);
+      }
+    });
+  });
+
+  function updateScrollState() {
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const progress = Math.max(0, Math.min(1, scrollY / docHeight));
+
+    if (scrollProgressEl) {
+      scrollProgressEl.style.transform = `scaleX(${progress.toFixed(4)})`;
+    }
+    if (bttRingFill) {
+      bttRingFill.style.strokeDashoffset = (BTT_CIRC * (1 - progress)).toFixed(2);
+    }
+    if (bttBtn) {
+      bttBtn.classList.toggle('is-visible', scrollY > 320);
+    }
+
+    // Hero floating PDFs scroll parallax + offscreen idle-GPU pause
+    if (heroStageEl) {
+      const heroH = Math.max(1, heroStageEl.offsetHeight || window.innerHeight);
+      const hp = Math.max(0, Math.min(1, scrollY / heroH));
+      heroStageEl.style.setProperty('--hp', hp.toFixed(4));
+      heroStageEl.classList.toggle('is-offscreen', scrollY > heroH + 90);
+    }
+
+    // Active section scroll-spy
+    const probeY = scrollY + window.innerHeight * 0.34;
+    let activeId = 'top';
+    for (let i = 0; i < trackedSections.length; i++) {
+      const sec = trackedSections[i];
+      if (sec.offsetTop <= probeY) {
+        activeId = sec.id;
+      }
+    }
+    if (scrollY + window.innerHeight >= document.documentElement.scrollHeight - 40) {
+      activeId = trackedSections[trackedSections.length - 1]?.id || activeId;
+    }
+
+    railLinks.forEach((link) => {
+      link.classList.toggle('is-active', link.dataset.navSection === activeId);
+    });
+  }
+
+  let scrollTicking = false;
+  window.addEventListener('scroll', () => {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        updateScrollState();
+        scrollTicking = false;
+      });
+    }
+  }, { passive: true });
+  window.addEventListener('resize', updateScrollState, { passive: true });
+
+  /* ------------------------------------------------------------------------
+     4. Scroll Reveal Observer
+     ------------------------------------------------------------------------ */
   const revealItems = document.querySelectorAll('.reveal-item');
-  let revealObserver = null;
 
   function revealVisibleNow() {
     const vh = window.innerHeight || 900;
     revealItems.forEach((el) => {
       if (el.classList.contains('is-revealed')) return;
-      const section = el.closest('.page-view');
-      if (section && !section.classList.contains('is-visible') && !document.body.classList.contains('show-all-views')) {
-        return;
-      }
       const rect = el.getBoundingClientRect();
       if (rect.top < vh * 0.96 && rect.bottom > 0) {
         el.classList.add('is-revealed');
@@ -48,7 +281,10 @@
       return;
     }
 
-    revealObserver = new IntersectionObserver((entries) => {
+    document.documentElement.classList.add('js-ready');
+    revealVisibleNow();
+
+    const observer = new IntersectionObserver((entries) => {
       let staggerIdx = 0;
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
@@ -60,160 +296,129 @@
         } else {
           target.classList.add('is-revealed');
         }
-        revealObserver.unobserve(target);
+        observer.unobserve(target);
       });
-    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+    }, { threshold: 0.06, rootMargin: '0px 0px -16px 0px' });
 
-    revealItems.forEach((el) => revealObserver.observe(el));
+    revealItems.forEach((el) => {
+      if (!el.classList.contains('is-revealed')) observer.observe(el);
+    });
     requestAnimationFrame(revealVisibleNow);
   }
 
-  function updateActivePill(targetId) {
-    projectPills.forEach((pill) => {
-      pill.classList.toggle('is-active', pill.dataset.projectTarget === targetId);
-    });
-  }
-
-  function setActiveView(viewId, scrollToId) {
-    isShowingAll = false;
-    document.body.classList.remove('show-all-views');
-    if (viewAllBtn) {
-      viewAllBtn.setAttribute('aria-pressed', 'false');
-      viewAllBtn.textContent = 'Xem toàn bộ';
-    }
-
-    pageViews.forEach((section) => {
-      section.classList.toggle('is-visible', section.id === 'view-' + viewId);
-    });
-
-    navBtns.forEach((btn) => {
-      if (btn.classList.contains('nav-btn')) {
-        btn.classList.toggle('is-active', btn.dataset.viewTarget === viewId);
-      }
-    });
-
-    if (mainNav) mainNav.classList.remove('is-open');
-
-    if (scrollToId) {
-      updateActivePill(scrollToId);
-      requestAnimationFrame(() => {
-        const target = document.getElementById(scrollToId);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    requestAnimationFrame(() => {
-      revealVisibleNow();
-      checkCompetencyChartInView();
-    });
-  }
-
-  navBtns.forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      if (btn.tagName === 'A') e.preventDefault();
-      setActiveView(btn.dataset.viewTarget, btn.dataset.scrollTo || null);
-    });
-  });
-
-  projectPills.forEach((pill) => {
-    pill.addEventListener('click', () => {
-      const targetId = pill.dataset.projectTarget;
-      updateActivePill(targetId);
-      const el = document.getElementById(targetId);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
-
-  if (mobileToggle && mainNav) {
-    mobileToggle.addEventListener('click', () => {
-      const open = mainNav.classList.toggle('is-open');
-      mobileToggle.setAttribute('aria-expanded', String(open));
-    });
-  }
-
-  if (viewAllBtn) {
-    viewAllBtn.addEventListener('click', () => {
-      isShowingAll = !isShowingAll;
-      document.body.classList.toggle('show-all-views', isShowingAll);
-      viewAllBtn.setAttribute('aria-pressed', String(isShowingAll));
-      viewAllBtn.textContent = isShowingAll ? 'Chế độ từng trang' : 'Xem toàn bộ';
-      if (!isShowingAll) {
-        setActiveView('gioi-thieu');
-      } else {
-        requestAnimationFrame(() => {
-          revealVisibleNow();
-          checkCompetencyChartInView();
-        });
-      }
-    });
-  }
-
-  if (printBtn) {
-    printBtn.addEventListener('click', () => window.print());
-  }
-
   /* ------------------------------------------------------------------------
-     2. Home Roadmap Accordion (Hover + Click Expandable, Summary-only)
+     5. Horizontal Marquee Showcase ("Cấu trúc dự án thành phần" — Hacos Style)
      ------------------------------------------------------------------------ */
-  const accordionContainer = document.getElementById('roadmap-accordion');
-  if (accordionContainer) {
-    const accItems = Array.from(accordionContainer.querySelectorAll('.roadmap-acc-item'));
-    const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    let pinnedItem = null;
-    let hoverTimer = null;
+  const hRail = document.getElementById('roadmap-marquee');
+  const hPrevBtn = document.getElementById('h-prev');
+  const hNextBtn = document.getElementById('h-next');
+  const hToggleBtn = document.getElementById('h-toggle');
+  let hSuppressClickUntil = 0;
 
-    function setAccOpen(targetItem, open) {
-      targetItem.classList.toggle('is-open', open);
-      const btn = targetItem.querySelector('.roadmap-acc-trigger');
-      if (btn) btn.setAttribute('aria-expanded', String(open));
+  if (hRail) {
+    function syncToggleLabel() {
+      if (!hToggleBtn) return;
+      const stopped = hRail.classList.contains('is-paused') || hRail.classList.contains('is-manual');
+      hToggleBtn.textContent = stopped ? 'Tự chạy' : 'Tạm dừng';
+      hToggleBtn.setAttribute('aria-pressed', String(stopped));
     }
 
-    function openSingleAcc(targetItem) {
-      accItems.forEach((item) => setAccOpen(item, item === targetItem));
-    }
-
-    accItems.forEach((item) => {
-      const trigger = item.querySelector('.roadmap-acc-trigger');
-      if (!trigger) return;
-
-      trigger.addEventListener('click', () => {
-        if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
-        const wasPinned = pinnedItem === item;
-        if (wasPinned) {
-          pinnedItem = null;
-          setAccOpen(item, false);
-        } else {
-          pinnedItem = item;
-          openSingleAcc(item);
-        }
-      });
-
-      if (canHover) {
-        item.addEventListener('mouseenter', () => {
-          if (hoverTimer) clearTimeout(hoverTimer);
-          hoverTimer = setTimeout(() => {
-            openSingleAcc(item);
-          }, 55);
-        });
+    function enterManualMode() {
+      if (!hRail.classList.contains('is-manual')) {
+        hRail.classList.add('is-manual');
+        hRail.classList.remove('is-paused');
+        syncToggleLabel();
       }
+    }
+
+    // On low-end / touch devices, default to smooth native horizontal scroll (zero idle GPU)
+    if (isLowEndDevice || window.innerWidth <= 860) {
+      enterManualMode();
+    } else {
+      syncToggleLabel();
+    }
+
+    // Pause CSS marquee automatically whenever scrolled off-screen
+    if ('IntersectionObserver' in window) {
+      const marqueeObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          hRail.classList.toggle('is-offscreen', !entry.isIntersecting);
+        });
+      }, { threshold: 0.02 });
+      marqueeObserver.observe(hRail);
+    }
+
+    function scrollManualBy(delta) {
+      enterManualMode();
+      const maxScroll = Math.max(0, hRail.scrollWidth - hRail.clientWidth);
+      if (maxScroll <= 0) return;
+      if (delta > 0 && hRail.scrollLeft >= maxScroll - 12) {
+        hRail.scrollTo({ left: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      } else if (delta < 0 && hRail.scrollLeft <= 12) {
+        hRail.scrollTo({ left: maxScroll, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      } else {
+        hRail.scrollBy({ left: delta, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      }
+    }
+
+    if (hPrevBtn) hPrevBtn.addEventListener('click', () => scrollManualBy(-360));
+    if (hNextBtn) hNextBtn.addEventListener('click', () => scrollManualBy(360));
+
+    if (hToggleBtn) {
+      hToggleBtn.addEventListener('click', () => {
+        if (hRail.classList.contains('is-manual')) {
+          hRail.classList.remove('is-manual', 'is-paused');
+          hRail.scrollLeft = 0;
+        } else {
+          hRail.classList.toggle('is-paused');
+        }
+        syncToggleLabel();
+      });
+    }
+
+    // Pointer drag-to-scroll horizontally (desktop mouse)
+    let isPointerDown = false;
+    let startX = 0;
+    let startScrollLeft = 0;
+    let dragged = false;
+
+    hRail.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      isPointerDown = true;
+      dragged = false;
+      startX = e.clientX;
+      startScrollLeft = hRail.scrollLeft;
     });
 
-    if (canHover) {
-      accordionContainer.addEventListener('mouseleave', () => {
-        if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
-        if (pinnedItem) {
-          openSingleAcc(pinnedItem);
-        } else {
-          accItems.forEach((item) => setAccOpen(item, false));
-        }
-      });
-    }
+    window.addEventListener('pointermove', (e) => {
+      if (!isPointerDown) return;
+      const dx = e.clientX - startX;
+      if (!dragged && Math.abs(dx) > 7) {
+        dragged = true;
+        enterManualMode();
+        hRail.classList.add('is-dragging');
+        startScrollLeft = hRail.scrollLeft;
+        startX = e.clientX;
+        return;
+      }
+      if (dragged) {
+        hRail.scrollLeft = startScrollLeft - (e.clientX - startX);
+      }
+    }, { passive: true });
+
+    window.addEventListener('pointerup', () => {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      hRail.classList.remove('is-dragging');
+      if (dragged) {
+        hSuppressClickUntil = Date.now() + 260;
+        dragged = false;
+      }
+    });
   }
 
   /* ------------------------------------------------------------------------
-     3. Ripple Effect for "Xem tài liệu" Buttons
+     6. Ripple Effect for "Xem tài liệu" Buttons
      ------------------------------------------------------------------------ */
   function spawnRipple(btn, clientX, clientY) {
     if (!btn || prefersReducedMotion) return;
@@ -239,7 +444,7 @@
   });
 
   /* ------------------------------------------------------------------------
-     4. Interactive Synchronized Competency Radar Chart + 6 Progress Bars
+     7. Interactive Synchronized Competency Radar Chart + 6 Progress Bars
      ------------------------------------------------------------------------ */
   const competencyData = [
     { short: '1. Tổ chức dữ liệu', full: '1. Quản trị tệp & tổ chức tri thức số', before: 45, after: 92 },
@@ -338,7 +543,6 @@
       return;
     }
 
-    // Start bars at 0 -> before, then smoothly expand after from before -> after
     barItems.forEach((item, i) => {
       const d = competencyData[i];
       const fillB = item.querySelector('.bar-fill-before');
@@ -355,7 +559,6 @@
       });
     }, 180);
 
-    // Smooth SVG polygon bloom animation (cubic ease-out)
     const duration = 920;
     const tStart = performance.now();
 
@@ -385,19 +588,6 @@
 
     if (chartAnimRaf) cancelAnimationFrame(chartAnimRaf);
     chartAnimRaf = requestAnimationFrame(step);
-  }
-
-  function checkCompetencyChartInView() {
-    if (chartHasAnimated || !chartCard) return;
-    const section = chartCard.closest('.page-view');
-    if (section && !section.classList.contains('is-visible') && !document.body.classList.contains('show-all-views')) {
-      return;
-    }
-    const rect = chartCard.getBoundingClientRect();
-    const vh = window.innerHeight || 900;
-    if (rect.top < vh * 0.88 && rect.bottom > 40) {
-      runCompetencyEntrance();
-    }
   }
 
   function renderPillarHighlight() {
@@ -442,7 +632,6 @@
     if (ttAfter) ttAfter.textContent = `${d.after}%`;
     if (ttDelta) ttDelta.textContent = `+${delta}%`;
 
-    // Position tooltip neatly in percentage coordinates relative to radar-svg-box
     const xPct = Math.max(24, Math.min(76, (pt.x / 400) * 100));
     const yPct = (pt.y / 340) * 100;
     radarTooltip.style.left = `${xPct}%`;
@@ -484,12 +673,10 @@
   }
 
   if (chartCard) {
-    // Initialize hit targets, labels, and bars with synchronized events
     radarHits.forEach((el) => bindPillarElement(el, Number(el.dataset.pillar)));
     radarLabels.forEach((el) => bindPillarElement(el, Number(el.dataset.pillar)));
     barItems.forEach((el) => bindPillarElement(el, Number(el.dataset.pillar)));
 
-    // Unpin when clicking blank area inside the chart card
     chartCard.addEventListener('click', () => {
       if (pinnedPillar !== null) {
         pinnedPillar = null;
@@ -497,7 +684,6 @@
       }
     });
 
-    // Layer toggle buttons ("Trước học phần" / "Sau học phần")
     toggleBtns.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -517,7 +703,6 @@
       });
     });
 
-    // Trigger smooth animation when scrolling to the chart
     if ('IntersectionObserver' in window) {
       const chartObserver = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
@@ -534,7 +719,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. 6 Real PDF Files + 60 FPS Background Web Worker PDF.js Reader
+     8. 6 Real PDF Files + 60 FPS CSP-Safe Background Web Worker PDF.js Reader
      ------------------------------------------------------------------------ */
   const pdfFiles = {
     1: {
@@ -649,7 +834,12 @@
     pdfWorkerReadyPromise = (async () => {
       if (!window.pdfjsLib) return;
       const workerSrcEl = document.getElementById('pdfjs-worker-src');
-      if (!workerSrcEl) return;
+      if (!workerSrcEl) {
+        if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.js';
+        }
+        return;
+      }
 
       const canUseBgWorker = await probeBlobWorkerSupport();
       if (canUseBgWorker) {
@@ -665,7 +855,6 @@
         } catch (_) {}
       }
 
-      // CSP / sandboxed iframe / restricted origin -> instant clean main-thread fallback
       loadFallbackMainThreadWorker();
     })();
     return pdfWorkerReadyPromise;
@@ -781,8 +970,9 @@
   let closeCleanupTimer = null;
   let isUserScrolling = false;
 
-  const KEEP_CANVAS_RADIUS = 5;
-  const RENDER_WINDOW_RADIUS = 2;
+  const KEEP_CANVAS_RADIUS = isLowEndDevice ? 3 : 4;
+  const RENDER_WINDOW_RADIUS = isLowEndDevice ? 1 : 2;
+  const SCROLL_SETTLE_MS = isLowEndDevice ? 95 : 75;
 
   function applyZoomCss() {
     if (pdfPagesList) pdfPagesList.style.setProperty('--pdf-zoom', String(zoomLevel));
@@ -895,8 +1085,11 @@
         : 840;
       const targetCssWidth = Math.min(scrollW, 840) * targetZoom;
       const baseVp = page.getViewport({ scale: 1 });
-      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
-      const maxPixelWidth = Math.round(1600 * Math.max(1, targetZoom));
+      const rawDpr = window.devicePixelRatio || 1;
+      const dpr = isLowEndDevice
+        ? Math.min(Math.max(rawDpr, 1.15), 1.35)
+        : Math.min(Math.max(rawDpr, 1.4), 1.75);
+      const maxPixelWidth = Math.round((isLowEndDevice ? 1220 : 1500) * Math.max(1, targetZoom));
       const desiredPixelWidth = Math.min(targetCssWidth * dpr, maxPixelWidth);
       const renderScale = Math.max(0.5, desiredPixelWidth / baseVp.width);
       const renderVp = page.getViewport({ scale: renderScale });
@@ -980,7 +1173,7 @@
       scrollSettleTimer = setTimeout(() => {
         isUserScrolling = false;
         pumpRenderQueue(activeRenderToken);
-      }, 75);
+      }, SCROLL_SETTLE_MS);
     }, { passive: true });
   }
 
@@ -1004,7 +1197,6 @@
       return await tryGetDoc(usedBgWorker ? 4000 : 0);
     } catch (err) {
       if (usedBgWorker) {
-        // Worker stalled or blocked -> switch seamlessly to main-thread worker and retry once
         loadFallbackMainThreadWorker();
         return await tryGetDoc(0);
       }
@@ -1154,7 +1346,7 @@
       await renderPdfPagesVector(num, item, asset);
     } catch (err) {
       if (pdfPagesList) {
-        pdfPagesList.innerHTML = `<div class="pdf-viewer-status">Không thể nạp tài liệu (${err.message}).</div>`;
+        pdfPagesList.innerHTML = `<div class="pdf-viewer-status">Trình xem nhanh đang ở chế độ giao diện nhẹ nên không nạp trực tiếp tệp PDF lớn (${item.downloadName}).<br><br>Hãy mở thẻ <strong>“Portfolio Trần Hoàng Việt — Xem trước trực tiếp”</strong> trong khung chat để đọc &amp; tải đầy đủ cả 6 tệp PDF sắc nét, hoặc dùng bản xuất bản <strong>index.html</strong>.</div>`;
       }
     }
   }
@@ -1166,7 +1358,6 @@
     pdfModalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
 
-    // Let smooth fade-out transition complete before tearing down canvases
     closeCleanupTimer = setTimeout(() => {
       cleanupActivePdfRender();
       if (pdfLiveIframe) pdfLiveIframe.setAttribute('src', 'about:blank');
@@ -1224,26 +1415,30 @@
     });
   }
 
-  // Open modal from Project Cards or their "Xem tài liệu" button (single clean trigger + ripple)
-  document.querySelectorAll('.pdf-card[data-open-pdf]').forEach((card) => {
-    const num = card.dataset.openPdf;
-    const btn = card.querySelector('.pdf-btn-view');
+  // Open PDF modal from Hero floating PDF orbs, Horizontal Marquee cards, and Project cards
+  document.querySelectorAll('[data-open-pdf]').forEach((el) => {
+    const num = el.dataset.openPdf;
+    const btn = el.querySelector('.pdf-btn-view');
+    const isNativeButton = el.tagName === 'BUTTON';
 
-    card.addEventListener('click', (e) => {
+    el.addEventListener('click', (e) => {
       if (e.target.closest('a')) return;
+      if (el.classList.contains('h-card') && Date.now() < hSuppressClickUntil) return;
       if (btn && !e.target.closest('.pdf-btn-view')) {
         spawnRipple(btn);
       }
       openPdfModal(num);
     });
 
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        if (btn) spawnRipple(btn);
-        openPdfModal(num);
-      }
-    });
+    if (!isNativeButton) {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (btn) spawnRipple(btn);
+          openPdfModal(num);
+        }
+      });
+    }
   });
 
   if (pdfCloseBtn) pdfCloseBtn.addEventListener('click', closePdfModal);
@@ -1256,11 +1451,16 @@
     pdfModal.addEventListener('click', (e) => e.stopPropagation());
   }
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && pdfModalOverlay && pdfModalOverlay.classList.contains('is-open')) {
-      closePdfModal();
+    if (e.key === 'Escape') {
+      if (pdfModalOverlay && pdfModalOverlay.classList.contains('is-open')) {
+        closePdfModal();
+      } else if (mobileOverlay && mobileOverlay.classList.contains('is-open')) {
+        setDrawerOpen(false);
+      }
     }
   });
 
-  // Boot scroll reveal on initial paint
+  // Boot initial UI state
   initScrollReveal();
+  updateScrollState();
 })();
